@@ -10,7 +10,7 @@ The project is designed to provide students with an interactive learning experie
 
 The application is deployed and accessible at:
 
-👉 **[Launch StudyVerse AI](https://studyverse-ai.streamlit.app)**
+👉 **[Launch StudyVerse AI](https://studyverse.streamlit.app)**
 
 ---
 
