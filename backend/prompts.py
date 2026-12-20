@@ -1,21 +1,5 @@
-"""
-Backend/prompts.py
+"""Mode-aware tutor instructions and output formats."""
 
-Builds dynamic, mode-aware prompts for the AI Study Assistant.
-
-This module has ONE job: turn (topic, difficulty, study_mode) into a single
-prompt string for the model. It does not make any network calls — that lives
-in ai_handler.py.
-
-The model used is deepseek/deepseek-chat-v3-0324 (via OpenRouter), unchanged
-from the original project.
-"""
-
-# ---------------------------------------------------------------------------
-# Section headers — single source of truth.
-# Backend/parser.py imports these so the prompt format and the parser can
-# never drift apart.
-# ---------------------------------------------------------------------------
 SECTION_EXPLANATION = "Explanation"
 SECTION_SUMMARY = "Summary"
 SECTION_IMPORTANT_POINTS = "Important Points"
@@ -149,8 +133,9 @@ in between:
 {quiz_count} questions)"""
 
 
-def build_prompt(topic: str, difficulty: str = DEFAULT_DIFFICULTY,
-                  study_mode: str = DEFAULT_STUDY_MODE) -> str:
+def build_prompt(
+    topic: str, difficulty: str = DEFAULT_DIFFICULTY, study_mode: str = DEFAULT_STUDY_MODE
+) -> str:
     """
     Build the full prompt sent to the model.
 
@@ -223,7 +208,7 @@ FORMATTING RULES:
 # ---------------------------------------------------------------------------
 
 # The only verdict values the grading prompt is allowed to return.
-# Backend.ai_handler.grade_quiz_answer() validates against this list and
+# Backend.ai_handler.grade() validates against this list and
 # falls back to a local heuristic if the model returns anything else.
 GRADE_VERDICTS = ["correct", "partial", "incorrect"]
 
@@ -241,7 +226,7 @@ def build_grading_prompt(question: str, correct_answer: str, user_answer: str) -
 
     This prompt's exact wording is not safety-critical: if the model's
     response can't be parsed as valid JSON with a known verdict,
-    Backend.ai_handler.grade_quiz_answer() falls back to the local
+    Backend.ai_handler.grade() falls back to the local
     word-overlap heuristic in Backend.parser.check_answer().
     """
     question = (question or "").strip()
@@ -305,8 +290,7 @@ COMPARE_SECTION_HEADERS = [
 ]
 
 
-def build_compare_prompt(topic_a: str, topic_b: str,
-                          difficulty: str = DEFAULT_DIFFICULTY) -> str:
+def build_compare_prompt(topic_a: str, topic_b: str, difficulty: str = DEFAULT_DIFFICULTY) -> str:
     """
     Build a prompt for Compare Mode: a structured side-by-side comparison
     of two topics. Returns a single prompt string for the model.
@@ -373,15 +357,13 @@ FORMATTING RULES:
 # Auto-difficulty detection
 # ---------------------------------------------------------------------------
 
+
 def build_auto_difficulty_prompt(topic: str) -> str:
     """
     Build a short, cheap prompt that asks the model to classify a topic's
     natural difficulty level (Beginner / Intermediate / Advanced).
 
-    Used in ai_handler.py for the auto-difficulty feature: when a user
-    types a topic, we fire this lightweight call first and pre-select the
-    difficulty dropdown. The model is instructed to respond with ONLY the
-    one-word level so we can parse the response without JSON handling.
+    Called only when a learner requests a suggestion.
     """
     topic = (topic or "").strip()
     levels = " / ".join(DIFFICULTY_LEVELS)
@@ -401,114 +383,3 @@ Rules:
   something that requires prerequisite knowledge to understand properly.
 - Advanced: a topic at graduate level, or one that requires significant
   prior expertise and is unlikely to be understood without it."""
-
-
-# ---------------------------------------------------------------------------
-# Follow-up / "Explain further" questions
-# ---------------------------------------------------------------------------
-
-def build_followup_prompt(topic: str, section_content: str,
-                           question: str) -> str:
-    """
-    Build a prompt for the "Ask a follow-up" feature.
-
-    Given the already-generated explanation for a topic and the user's
-    specific follow-up question, produce a focused, concise answer --
-    not a full study material regeneration.
-
-    Used by ai_handler.py's answer_followup() function, which streams
-    the response back to the UI.
-    """
-    topic = (topic or "").strip()
-    question = (question or "").strip()
-    # Truncate the section content to keep the prompt cheap -- we only
-    # need enough context for the model to answer in context.
-    context = (section_content or "")[:1500].strip()
-
-    return f"""You are an AI tutor who has just explained the topic "{topic}" to
-a student. Here is the explanation you gave:
-
----
-{context}
----
-
-The student has a follow-up question:
-
-QUESTION: {question}
-
-Answer the question directly and concisely. Stay focused on what was asked --
-do not re-explain the whole topic. Aim for 2-5 sentences unless a longer
-answer is genuinely necessary. Use the same math formatting rules as before
-($...$ for inline math, $$...$$ for block equations). Keep the tone warm
-and encouraging."""
-
-
-# ---------------------------------------------------------------------------
-# Study schedule / spaced repetition suggestions
-# ---------------------------------------------------------------------------
-
-def build_study_schedule_prompt(history: list) -> str:
-    """
-    Build a prompt that takes the user's search history and suggests which
-    topics to review today, using basic spaced repetition principles.
-
-    `history` is a list of dicts: {"topic", "difficulty", "study_mode"}.
-    Returns a prompt whose response is a short structured suggestion list.
-
-    Used by ai_handler.py's get_study_suggestions() function.
-    """
-    if not history:
-        return ""
-
-    # Format history as a readable list for the model (most recent first,
-    # cap at 10 to keep prompt cheap).
-    history_lines = "\n".join(
-        f"{i+1}. {item.get('topic', '')} "
-        f"({item.get('difficulty', '')} / {item.get('study_mode', '')})"
-        for i, item in enumerate(history[:10])
-    )
-
-    return f"""You are a study coach. A student has recently studied the following
-topics (most recent first):
-
-{history_lines}
-
-Based on spaced repetition principles, suggest which 2-3 topics from this
-list the student should review TODAY to reinforce their memory most
-effectively. Topics studied most recently need less immediate review; topics
-from earlier in the list benefit more from a quick revisit now.
-
-Respond with ONLY a JSON array on a single line. No extra text, no markdown,
-no explanation. Each item should have "topic" and "reason" keys:
-
-[{{"topic": "...", "reason": "1 short sentence why to review today"}}, ...]
-
-The "reason" must be at most one sentence. Only include topics from the list
-above -- do not invent new ones. Suggest 2-3 topics maximum."""
-
-
-# ---------------------------------------------------------------------------
-# Topic notes / annotations
-# ---------------------------------------------------------------------------
-
-def build_notes_summary_prompt(topic: str, notes: str) -> str:
-    """
-    Build a prompt that takes the user's raw personal notes on a topic
-    and returns a cleaned-up, structured version.
-
-    Used optionally when the user clicks "Polish my notes" in the notes
-    annotation feature.
-    """
-    topic = (topic or "").strip()
-    notes = (notes or "").strip()
-
-    return f"""A student has written rough personal notes on the topic "{topic}".
-Polish these notes into clean, well-structured bullet points that are easy
-to revise from. Keep all the student's own ideas -- do not add new content
-they didn't mention. Fix grammar and spelling. Group related points together.
-
-STUDENT'S NOTES:
-{notes}
-
-Respond with ONLY the polished bullet points, using "-" for each bullet.
-No introduction, no "Here are your notes:", just the bullets directly."""

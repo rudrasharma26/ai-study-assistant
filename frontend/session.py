@@ -1,0 +1,267 @@
+"""Session lifecycle and explicit writes. Demo sessions have no database or AI access."""
+
+import json
+import logging
+import os
+from datetime import date, timedelta
+
+import streamlit as st
+from supabase import create_client
+
+from backend import learning as L
+from frontend.styles import brand, hero, label
+from utils.storage import Conflict, WorkspaceStore
+
+log = logging.getLogger(__name__)
+s = st.session_state
+
+
+def save():
+    if s.demo:
+        return
+    s.pending = True
+    if not s.store or s.get("conflict"):
+        return
+    try:
+        s.store.save(s.book)
+        s.pending = False
+    except Conflict:
+        s.conflict = True
+    except Exception as error:
+        log.warning("Workspace save failed (%s)", type(error).__name__)
+
+
+def changed(message=""):
+    save()
+    if message:
+        s.notice = message
+    st.rerun()
+
+
+def navigate(page, lesson_id=None):
+    s.page = page
+    if lesson_id:
+        s.current = lesson_id
+        s.pop("lesson_tab", None)
+    st.rerun()
+
+
+def reset():
+    for key in list(s):
+        del s[key]
+
+
+def _connect(email):
+    config = st.secrets
+    secret = config.get("WORKSPACE_SECRET") or config["auth"]["cookie_secret"]
+    client = create_client(
+        config.get("SUPABASE_URL") or os.environ["SUPABASE_URL"],
+        config.get("SUPABASE_KEY") or os.environ["SUPABASE_KEY"],
+    )
+    return WorkspaceStore(client, email, secret)
+
+
+def landing():
+    with st.container(key="landing"):
+        brand()
+        hero(
+            "Personal study workspace",
+            "Learn it today. Recall it tomorrow.",
+            "Turn a topic or your own notes into a lesson, test yourself, and come back to a review list built from your answers.",
+            True,
+        )
+        a, b = st.columns(2)
+        if a.button("Continue with Google", icon=":material/login:", type="primary", width="stretch"):
+            try:
+                st.login("google")
+            except Exception as error:
+                log.warning("Google login unavailable (%s)", type(error).__name__)
+                st.error("Google sign-in is unavailable. You can still explore the demo.")
+        if b.button("Explore the demo", icon=":material/play_circle:", width="stretch"):
+            s.demo = True
+            st.rerun()
+        st.caption("The demo opens three prepared lessons. Your changes last only for this session.")
+        with st.expander("How your data is used"):
+            st.write(
+                "Google identifies your account. Supabase stores your study workspace. "
+                "AI actions send the relevant question, excerpts, image, recording or lesson context "
+                "to OpenRouter and its selected provider. Avoid private or sensitive material. "
+                "Local practice uses the app server without sending content to an AI provider."
+            )
+            st.caption(
+                "Free models vary in availability and accuracy. Check important answers against your course materials."
+            )
+    st.stop()
+
+
+def initialize():
+    logged = bool(getattr(st.user, "is_logged_in", False))
+    email = st.user.get("email") if logged else None
+    if logged and (not email or st.user.get("email_verified") is False):
+        st.error("Use a Google account with a verified email.")
+        if st.button("Sign out"):
+            st.logout()
+        st.stop()
+    if s.get("owner") and s.owner != (email or "demo"):
+        reset()
+    if not logged and not s.get("demo"):
+        landing()
+    if "book" not in s:
+        s.owner = email or "demo"
+        s.demo = not logged
+        s.page = "Desk"
+        s.subject = "Inbox"
+        s.store = None
+        s.pending = False
+        s.conflict = False
+        s.name = (st.user.get("name") or email.split("@")[0]) if logged else "Guest"
+        if s.demo:
+            from backend import examples
+
+            s.book = L.workspace()
+            for title, (subject, *_) in reversed(examples.LESSONS.items()):
+                L.set_subject(s.book, subject)
+                L.add_lesson(
+                    s.book,
+                    title,
+                    subject,
+                    "Learn Mode",
+                    "Beginner",
+                    examples.material(title),
+                    "Starter lesson",
+                )
+            s.book["subjects"]["Computer science"] = (L.today() + timedelta(days=7)).isoformat()
+        else:
+            try:
+                store = _connect(email)
+                s.book = store.load()
+                s.store = store
+            except Exception as error:
+                log.warning("Workspace unavailable (%s)", type(error).__name__)
+                if not s.get("allow_temporary"):
+                    brand()
+                    st.warning("Could not load your library. Your cloud data has been left untouched.")
+                    if st.button("Try again", type="primary"):
+                        st.rerun()
+                    if st.button("Use a temporary workspace"):
+                        s.allow_temporary = True
+                        st.rerun()
+                    if st.button("Log out"):
+                        st.logout()
+                    st.stop()
+                s.book = L.workspace()
+                s.pending = True
+    if s.book["last"] != L.today().isoformat():
+        L.visit(s.book, L.today())
+        save()
+
+
+def sync_status():
+    if s.demo:
+        st.caption("Demo session · Changes stay in this tab. Sign in for AI and cloud sync.")
+    elif s.pending:
+        if s.conflict:
+            st.warning(
+                "A newer copy exists. Download your changes before refreshing this tab. Sync paused."
+            )
+        elif not s.store:
+            st.warning("Temporary workspace. Download your work before leaving.")
+        else:
+            st.warning("Changes have not synced. Keep this tab open and retry or export a copy.")
+            if st.button("Retry sync"):
+                changed()
+        download()
+    if notice := s.pop("notice", ""):
+        st.toast(notice, icon=":material/check_circle:")
+
+
+def download():
+    st.download_button(
+        "Download workspace",
+        json.dumps(s.book, indent=2, ensure_ascii=False),
+        "studyverse.json",
+        "application/json",
+        on_click="ignore",
+        icon=":material/download:",
+    )
+
+
+def sidebar():
+    with st.sidebar:
+        brand()
+        pages = {
+            "Desk": "space_dashboard",
+            "Library": "library_books",
+            "Review": "style",
+            "Planner": "calendar_month",
+            "Progress": "monitoring",
+            "Compare": "compare_arrows",
+        }
+        for page, icon in pages.items():
+            active = s.page == page or (page == "Library" and s.page == "Lesson")
+            if st.button(
+                page,
+                key=f"go_{page}",
+                icon=f":material/{icon}:",
+                type="primary" if active else "tertiary",
+                width="stretch",
+            ):
+                navigate(page)
+        st.divider()
+        label("New lesson subject")
+        names = list(s.book["subjects"])
+        if s.subject not in names:
+            s.subject = "Inbox"
+        s.subject = st.selectbox(
+            "Current subject",
+            names,
+            index=names.index(s.subject),
+            label_visibility="collapsed",
+            key="subject_choice",
+        )
+        exam = s.book["subjects"][s.subject]
+        if exam:
+            days = (date.fromisoformat(exam) - L.today()).days
+            st.caption(
+                f"Exam in {days} days" if days > 0 else "Exam today" if days == 0 else f"Exam · {exam}"
+            )
+        with st.expander("Manage subjects", icon=":material/edit_calendar:"):
+            with st.form("subject_editor", clear_on_submit=True):
+                name = st.text_input(
+                    "New subject", key="new_subject", max_chars=48, placeholder="Blank to edit current"
+                )
+                deadline = st.date_input(
+                    "Exam date",
+                    value=date.fromisoformat(exam) if exam else None,
+                    key="date_" + s.subject,
+                )
+                if st.form_submit_button("Save subject", width="stretch"):
+                    try:
+                        s.subject = L.set_subject(s.book, name.strip() or s.subject, deadline)
+                        s.pop("subject_choice", None)
+                        changed("Subject updated")
+                    except ValueError as error:
+                        st.error(str(error))
+            if s.subject != "Inbox" and not any(x["subject"] == s.subject for x in s.book["lessons"]):
+                if st.button("Remove empty subject", type="tertiary"):
+                    del s.book["subjects"][s.subject]
+                    s.subject = "Inbox"
+                    s.pop("subject_choice", None)
+                    changed("Subject removed")
+        st.divider()
+        st.caption(
+            f"{s.book['streak']} day streak · "
+            + ("Demo" if s.demo else "Sync paused" if s.pending else "Synced")
+        )
+        with st.expander("Account" if not s.demo else "Demo options", icon=":material/person:"):
+            st.text(s.name)
+            if not s.pending:
+                download()
+            st.caption("The download contains your lessons and notes as readable JSON. Keep it private.")
+            st.caption("Appearance · Use Settings → Theme in the Streamlit menu to switch themes.")
+        if st.button("Exit demo" if s.demo else "Log out", icon=":material/logout:", type="tertiary"):
+            demo = s.demo
+            reset()
+            if not demo:
+                st.logout()
+            st.rerun()

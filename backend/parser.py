@@ -16,15 +16,21 @@ Nothing here makes network calls or touches Streamlit -- it's pure text
 processing, which makes it easy to test in isolation.
 """
 
-import re
 import difflib
+import re
 
 from backend.prompts import (
+    COMPARE_SECTION_HEADERS,
+    SECTION_COMPARE_DIFFERENCES,
+    SECTION_COMPARE_OVERVIEW,
+    SECTION_COMPARE_SIMILARITIES,
+    SECTION_COMPARE_SUMMARY,
+    SECTION_COMPARE_USECASES,
     SECTION_EXPLANATION,
-    SECTION_SUMMARY,
+    SECTION_HEADERS,
     SECTION_IMPORTANT_POINTS,
     SECTION_QUIZ,
-    SECTION_HEADERS,
+    SECTION_SUMMARY,
 )
 
 # ---------------------------------------------------------------------------
@@ -34,7 +40,7 @@ from backend.prompts import (
 # Matches a markdown heading like "### Explanation" on its own line and
 # captures the heading text. Allows any number of leading #'s (### or ##)
 # in case the model varies heading depth slightly.
-_HEADING_PATTERN = re.compile(r'^#{2,4}\s*(.+?)\s*$', re.MULTILINE)
+_HEADING_PATTERN = re.compile(r"^#{2,4}\s*(.+?)\s*$", re.MULTILINE)
 
 # Alternate header names the model might use, mapped to our canonical names.
 _HEADER_ALIASES = {
@@ -54,7 +60,7 @@ _HEADER_ALIASES = {
 def _match_header(header_text: str):
     """Map a heading found in the AI output to one of our canonical
     section names, or return None if it doesn't match anything known."""
-    normalized = header_text.strip().lower()
+    normalized = header_text.strip(" *:").lower()
     for canonical in SECTION_HEADERS:
         if canonical.lower() == normalized:
             return canonical
@@ -145,27 +151,27 @@ def parse_sections(raw_text: str) -> dict:
 # mid-word in earlier versions of this parser. The prompt in
 # Backend.prompts always produces "**Q<n> [TAG]:**", so this is safe.
 _QUIZ_BLOCK_PATTERN = re.compile(
-    r'\*{2}Q\s*\d+\s*(?:\[\s*(MCQ|SHORT)\s*\])?\s*:?\*{2}\s*'
-    r'(.*?)'
-    r'(?=\*{2}Q\s*\d+\s*(?:\[\s*(?:MCQ|SHORT)\s*\])?\s*:?\*{2}|\Z)',
+    r"\*{2}Q\s*\d+\s*(?:\[\s*(MCQ|SHORT)\s*\])?\s*:?\*{2}\s*"
+    r"(.*?)"
+    r"(?=\*{2}Q\s*\d+\s*(?:\[\s*(?:MCQ|SHORT)\s*\])?\s*:?\*{2}|\Z)",
     re.DOTALL | re.IGNORECASE,
 )
 
 # Within an MCQ block: pulls out "A) text" / "B) text" / etc. and the
 # final "**Answer:** <letter>" line.
 _MCQ_OPTION_PATTERN = re.compile(
-    r'^\s*\*{0,2}([A-D])[).]\s*\*{0,2}\s*(.+?)\s*$',
+    r"^\s*\*{0,2}([A-D])[).]\s*\*{0,2}\s*(.+?)\s*$",
     re.MULTILINE | re.IGNORECASE,
 )
 _MCQ_ANSWER_LETTER_PATTERN = re.compile(
-    r'\*{0,2}Answer\s*[:.)]?\*{0,2}\s*\(?([A-D])\)?',
+    r"\*{0,2}Answer\s*[:.)]?\*{0,2}\s*\(?([A-D])\)?",
     re.IGNORECASE,
 )
 
 # Within a SHORT (or untagged) block: question text, then
 # "**Answer:** <free text>".
 _SHORT_ANSWER_PATTERN = re.compile(
-    r'^(.*?)\s*\*{0,2}Answer\s*[:.)]?\*{0,2}\s*(.*)$',
+    r"^(.*?)\s*\*{0,2}\bAnswer\s*[:.)]\*{0,2}\s*(.*)$",
     re.DOTALL | re.IGNORECASE,
 )
 
@@ -181,7 +187,7 @@ def _parse_mcq_block(body: str):
     if not first_option_match:
         return None
 
-    question = body[:first_option_match.start()].strip()
+    question = body[: first_option_match.start()].strip()
 
     options = {}
     for letter, text in _MCQ_OPTION_PATTERN.findall(body):
@@ -235,6 +241,12 @@ def parse_quiz(quiz_text: str) -> list:
     if not quiz_text:
         return []
 
+    # Some free models use plain Q1: or numbered lists.
+    quiz_text = re.sub(
+        r"(?im)^\s*(?:Q(?:uestion)?\s*)?(\d+)[.):]\s*(?:\[(MCQ|SHORT)\]\s*:?)?",
+        lambda m: "**Q" + m[1] + (" [" + m[2] + "]" if m[2] else "") + ":** ",
+        quiz_text,
+    )
     items = []
     for tag, body in _QUIZ_BLOCK_PATTERN.findall(quiz_text):
         body = body.strip()
@@ -262,16 +274,19 @@ def parse_quiz(quiz_text: str) -> list:
     # Fallback: model didn't follow the expected format at all. Show the
     # raw text as a single "question" so the user still sees content
     # instead of an empty quiz tab.
-    return [{
-        "type": "short",
-        "question": "Quiz (shown as provided by the AI)",
-        "answer": quiz_text,
-    }]
+    return [
+        {
+            "type": "short",
+            "question": "Quiz (shown as provided by the AI)",
+            "answer": quiz_text,
+        }
+    ]
 
 
 # ---------------------------------------------------------------------------
 # Top-level entry point
 # ---------------------------------------------------------------------------
+
 
 def parse_study_material(raw_text: str) -> dict:
     """
@@ -300,11 +315,50 @@ def parse_study_material(raw_text: str) -> dict:
 # ---------------------------------------------------------------------------
 
 _STOPWORDS = {
-    "a", "an", "the", "is", "are", "was", "were", "of", "to", "in", "on",
-    "for", "and", "or", "it", "its", "this", "that", "these", "those",
-    "with", "as", "by", "be", "been", "being", "at", "from", "into",
-    "their", "they", "which", "what", "who", "whom", "than", "then",
-    "so", "but", "if", "we", "you", "your", "i",
+    "a",
+    "an",
+    "the",
+    "is",
+    "are",
+    "was",
+    "were",
+    "of",
+    "to",
+    "in",
+    "on",
+    "for",
+    "and",
+    "or",
+    "it",
+    "its",
+    "this",
+    "that",
+    "these",
+    "those",
+    "with",
+    "as",
+    "by",
+    "be",
+    "been",
+    "being",
+    "at",
+    "from",
+    "into",
+    "their",
+    "they",
+    "which",
+    "what",
+    "who",
+    "whom",
+    "than",
+    "then",
+    "so",
+    "but",
+    "if",
+    "we",
+    "you",
+    "your",
+    "i",
 }
 
 
@@ -344,9 +398,7 @@ def check_answer(user_answer: str, correct_answer: str):
     else:
         overlap = 0.0
 
-    similarity = difflib.SequenceMatcher(
-        None, user_answer.lower(), correct_answer.lower()
-    ).ratio()
+    similarity = difflib.SequenceMatcher(None, user_answer.lower(), correct_answer.lower()).ratio()
 
     score = max(overlap, similarity)
 
@@ -363,18 +415,6 @@ def check_answer(user_answer: str, correct_answer: str):
 # ---------------------------------------------------------------------------
 # Compare Mode parser
 # ---------------------------------------------------------------------------
-
-# Import Compare Mode section headers (defined in prompts.py).
-# Done here rather than at module top to avoid a circular-import risk if
-# prompts.py ever imported from parser.py.
-from backend.prompts import (  # noqa: E402
-    COMPARE_SECTION_HEADERS,
-    SECTION_COMPARE_OVERVIEW,
-    SECTION_COMPARE_SIMILARITIES,
-    SECTION_COMPARE_DIFFERENCES,
-    SECTION_COMPARE_USECASES,
-    SECTION_COMPARE_SUMMARY,
-)
 
 # Aliases the model might use for Compare Mode sections.
 _COMPARE_HEADER_ALIASES = {
@@ -394,7 +434,7 @@ _COMPARE_HEADER_ALIASES = {
 
 
 def _match_compare_header(header_text: str):
-    normalized = header_text.strip().lower()
+    normalized = header_text.strip(" *:").lower()
     for canonical in COMPARE_SECTION_HEADERS:
         if canonical.lower() == normalized:
             return canonical
@@ -471,55 +511,3 @@ def parse_compare_material(raw_text: str, topic_a: str = "", topic_b: str = "") 
         "summary": sections.get(SECTION_COMPARE_SUMMARY, "").strip(),
         "raw": raw_text or "",
     }
-
-
-# ---------------------------------------------------------------------------
-# Study schedule / spaced repetition response parser
-# ---------------------------------------------------------------------------
-
-import json as _json  # noqa: E402 -- stdlib, no circular risk
-
-
-def parse_study_schedule(raw_response: str) -> list:
-    """
-    Parse the JSON array returned by ai_handler.get_study_suggestions().
-
-    Expected format from the model (see prompts.build_study_schedule_prompt):
-        [{"topic": "...", "reason": "..."}, ...]
-
-    Returns a list of {"topic": str, "reason": str} dicts.
-    Falls back to [] if the response can't be parsed -- never raises.
-    """
-    if not raw_response or not raw_response.strip():
-        return []
-
-    # Strip any accidental markdown fences the model might have added.
-    text = raw_response.strip()
-    text = re.sub(r'^```(?:json)?\s*', '', text, flags=re.MULTILINE)
-    text = re.sub(r'\s*```$', '', text, flags=re.MULTILINE)
-    text = text.strip()
-
-    # Find the first [...] array in the response.
-    array_match = re.search(r'\[.*\]', text, re.DOTALL)
-    if not array_match:
-        return []
-
-    try:
-        items = _json.loads(array_match.group(0))
-    except (_json.JSONDecodeError, ValueError):
-        return []
-
-    if not isinstance(items, list):
-        return []
-
-    # Validate and clean each item.
-    result = []
-    for item in items:
-        if not isinstance(item, dict):
-            continue
-        topic = str(item.get("topic", "")).strip()
-        reason = str(item.get("reason", "")).strip()
-        if topic:
-            result.append({"topic": topic, "reason": reason})
-
-    return result

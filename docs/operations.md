@@ -1,0 +1,40 @@
+# Deployment and recovery
+
+## Environment
+
+The public deployment tracks `main` and runs `app.py`. The local demo has no database dependency. For a new environment, create a separate Google web OAuth client and dedicated Supabase project. Use [schema.sql](schema.sql) only for an empty project. Existing installations use the original `devices` table without a migration.
+
+Configure the values from [the example](../.streamlit/secrets.example.toml) in Streamlit Secrets. Keep the Supabase credential on the server. A new project should deny direct access to anonymous and authenticated clients. Google sign-in identifies the user to Streamlit. It does not create a Supabase user token.
+
+| Setting | Placement |
+| --- | --- |
+| `OPENROUTER_API_KEY`, `SUPABASE_URL`, `SUPABASE_KEY` | Root of the TOML file |
+| `cookie_secret`, `redirect_uri` | `[auth]` |
+| `client_id`, `client_secret`, `server_metadata_url` | `[auth.google]` |
+| `WORKSPACE_SECRET` | Optional root key. Use a separate, randomly generated secret before first use in a new deployment. |
+
+Register the exact callback in the Google client that matches the deployed client ID. Local development uses `http://localhost:8501/oauth2callback`. Production uses `https://studyverse.streamlit.app/oauth2callback`. See [Streamlit login](https://docs.streamlit.io/develop/api-reference/user/st.login).
+
+## Storage and recovery
+
+A new record uses an `sv2:` prefix and a digest of the normalized login email. The username column holds a revision token. The history array holds one authenticated Fernet ciphertext. Keys are derived per account via HKDF. The server can decrypt these records. Protect the server secrets and database access separately.
+
+**Keep the encryption secret stable.** Without an explicit workspace secret, the existing cookie secret provides key material. Before rotating that cookie secret, preserve its original value in the root `WORKSPACE_SECRET` setting. Changing or losing the workspace secret makes existing snapshots unreadable. Back up the key separately from the database. Test recovery in an isolated environment.
+
+The legacy account row remains intact for rollback. Old history, favorites and visit streaks are imported on first use. Clearing the current workspace history does not erase legacy rows or previous exports. To fulfill account deletion requests, the operator must address both records and any applicable backups. The app no longer sends analytics to a Google Form.
+
+A failed read cannot trigger a write to an empty workspace. During outages users can choose a temporary session. A save with an outdated revision pauses sync and offers a JSON download. Save that copy before refreshing, then manually reconcile changes. JSON files contain plaintext and have no automatic import. Never post them in issues.
+
+## Release checklist
+
+1. Run lint, formatting checks and tests from a clean checkout. Public-repository CI repeats the checks. Private-repository runs are disabled to avoid introducing hosted runner charges.
+2. After deploying, test signed-out access and the demo. Check a quiz, notes, a review and a calendar download.
+3. In a fresh browser, verify that Google sign-in points to the production callback. Test a complete sign-in with a dedicated test account and confirm that a saved note reopens after a new session.
+4. If free models are unavailable, use a starter lesson or local practice. Check the provider status and key permissions before retrying. Keep price ceilings in place.
+5. If a release must be rolled back, revert its commit on main and redeploy. The previous app reads its original records. It will not display the new encrypted rows. The previous release also had different inference pricing and logging behavior, so review those before bringing it back.
+
+## Data sent to providers
+
+Sign-in uses Google. Supabase receives the encrypted workspace and record metadata. A model action sends the relevant prompt and optional media to OpenRouter and its selected model provider. Follow-up prompts include lesson context, relevant saved excerpts and up to four prior exchanges. Notes are not included unless the user explicitly pastes them. Local practice runs on the Streamlit server. File bytes are not saved in the database, but excerpts and generated content can be saved with the lesson.
+
+For memory control the app limits individual inputs to 8 MB, PDFs to 40 pages, extracted text to 12,000 characters per PDF page, text files to 120,000 characters, and images to 16 megapixels. Retrieval selects up to 14,000 characters per lesson. Scans need image input. Do not upload confidential or regulated data.

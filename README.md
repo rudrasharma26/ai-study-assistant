@@ -1,213 +1,62 @@
-# AI Study Assistant
+# StudyVerse
 
-An AI-powered study companion built using **Streamlit** that helps students learn, revise, and assess their understanding of academic topics through intelligent explanations, summaries, quizzes, and note exports.
+[Open StudyVerse](https://studyverse.streamlit.app/) · [Release checks](https://github.com/rudrasharma26/ai-study-assistant/actions/workflows/checks.yml) · [Deployment guide](docs/operations.md)
 
-The project is designed to provide students with an interactive learning experience by combining modern user interfaces with the capabilities of large language models.
+StudyVerse turns a topic or course material into a personal study plan. Each lesson has a quiz, a notebook and a follow-up conversation. A missed question becomes a review card, and an upcoming exam can bring a review forward.
 
----
+![StudyVerse book illustration](frontend/orbit.svg)
 
-## Live Demo
+## Try it in a minute
 
-The application is deployed and accessible at:
+Choose **Explore the demo**. Open **Binary search**, answer the first quiz question, and switch to **Review**. Rate a card, then open **Planner** to see when it returns. No account or model request is needed. Demo changes expire with the session.
 
-👉 **[Launch StudyVerse AI](https://studyverse.streamlit.app)**
+## What you can do
 
----
+| Area | Workflow |
+| --- | --- |
+| Desk | Start from a topic, speech, an image, a text PDF, TXT or Markdown. Choose Learn, Revision or Exam mode. |
+| Library | Organize lessons by subject, search notes and conversations, mark favorites, export text or PDF. |
+| Review | Practice missed questions, write your own flashcards and rate recall. |
+| Planner | Set exam dates and a daily card budget. Download a seven-day calendar file. |
+| Progress | See last-checked scores by subject and seven days of attempts, ratings and accuracy. |
+| Compare | Generate a side-by-side explanation, decision guide and export. |
 
-## Features
+## Local development
 
-### Multi-Mode Learning
+Use Python 3.11 or later. The demo runs without credentials.
 
-The application provides multiple study modes to suit different learning requirements:
-
-- **Learn Mode** – Generates detailed explanations for comprehensive understanding.
-- **Revision Mode** – Produces concise revision notes for quick review.
-- **Exam Mode** – Focuses on important concepts and exam-oriented preparation.
-
-### AI-Powered Study Assistance
-
-For any topic, the assistant can generate:
-
-- Detailed explanations
-- Concise summaries
-- Important points and takeaways
-- Topic-specific quizzes
-- Structured learning material
-
-### Interactive Quiz System
-
-Users can:
-
-- Attempt AI-generated quizzes
-- Receive instant feedback
-- Evaluate their understanding
-- Track quiz performance
-
-### Persistent Storage
-
-The application stores user activity locally, including:
-
-- Search history
-- Favourite topics
-- Previous study sessions
-
-### Export Functionality
-
-Generated study material can be exported as:
-
-- PDF documents
-- Text files
-
-### Modern User Interface
-
-The application features:
-
-- Dark-themed interface
-- Glassmorphism-inspired design
-- Responsive layout
-- Clean and intuitive user experience
-
----
-
-## Project Structure
-
-```text
-ai-study-assistant/
-│
-├── backend/
-│   ├── ai_handler.py
-│   ├── parser.py
-│   └── prompts.py
-│
-├── frontend/
-│   ├── components.py
-│   └── styles.py
-│
-├── utils/
-│   ├── export.py
-│   └── storage.py
-│
-├── assets/
-├── app.py
-├── requirements.txt
-└── README.md
+```sh
+python -m venv .venv
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+# macOS or Linux
+# source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python -m streamlit run app.py
 ```
 
----
+For a separate development environment, copy [.streamlit/secrets.example.toml](.streamlit/secrets.example.toml) to `.streamlit/secrets.toml`. Follow the [deployment guide](docs/operations.md) for Google, Supabase and OpenRouter. Keep secrets out of Git.
 
-## Technologies Used
-
-- Python
-- Streamlit
-- Google Gemini API
-- OpenRouter API
-- JSON
-- ReportLab
-
----
-
-## Installation
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/rudrasharma26/ai-study-assistant.git
-cd ai-study-assistant
+```sh
+ruff check .
+ruff format --check .
+python -m pytest -q
 ```
 
-### 2. Create a Virtual Environment
+Tests use simulated identities, HTTP transports and model replies. They exercise the real Streamlit widgets and Supabase client without sending study data to external services.
 
-```bash
-python -m venv venv
-```
+## Design
 
-### 3. Activate the Virtual Environment
+- [Session boundary](frontend/session.py) separates guest data from authenticated sessions and reports sync failures.
+- [Learning engine](backend/learning.py) schedules recall at 1, 3, 7, 14, 30 and 60 days. Repeating a correct answer on the same day cannot accelerate the schedule. The [planner](backend/planner.py) budgets upcoming work in UTC.
+- [Source processing](backend/sources.py) ranks overlapping excerpts locally, preserving page or block references. Local practice produces extractive summaries and fill-in-the-gap questions. AI mode can discuss retrieved passages and analyze images.
+- [AI gateway](backend/ai_handler.py) routes explicit requests through [OpenRouter's free model pool](https://openrouter.ai/docs/guides/routing/routers/free-router) with [zero price caps](https://openrouter.ai/docs/guides/routing/provider-selection). No paid fallback or model requests on page navigation. The pool and quotas change, so voice and vision depend on available compatible models.
+- [Persistence](utils/storage.py) uses encrypted, per-account snapshots with optimistic concurrency. The first load imports previous topics, favorites and streaks without updating the original row.
 
-**Windows**
+## Limits
 
-```bash
-venv\Scripts\activate
-```
+The hosted app is designed for individual study. Each workspace holds up to 20 subjects, 40 lessons and 12 exchanges per lesson, with a 4 MB encrypted snapshot ceiling. A whole snapshot is saved per change. An institutional deployment would benefit from separate relational records and a review of access policies, retention, key rotation and provider terms.
 
-**Linux / macOS**
+AI answers and citations can be wrong. Local written-answer scores estimate similarity. Verify important material against your course sources. Text export preserves Unicode. PDF uses Latin-1 fonts.
 
-```bash
-source venv/bin/activate
-```
-
-### 4. Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
----
-
-## Environment Variables
-
-Create a `.env` file in the project root directory and add the required API keys.
-
-Example:
-
-```env
-GEMINI_API_KEY=your_api_key
-OPENROUTER_API_KEY=your_api_key
-```
-
----
-
-## Running the Application Locally
-
-Start the Streamlit application using:
-
-```bash
-streamlit run app.py
-```
-
-The application will be available locally in your browser.
-
----
-
-## Future Enhancements
-
-Planned improvements include:
-
-- User authentication
-- Study streak tracking
-- Achievement badges
-- Flashcard generation
-- Spaced repetition system
-- Cloud synchronization
-- Multi-device support
-
----
-
-## Contributing
-
-Contributions, suggestions, and feature requests are welcome.
-
-If you would like to contribute:
-
-1. Fork the repository
-2. Create a new branch
-3. Commit your changes
-4. Open a Pull Request
-
----
-
-## Author
-
-**Rudra Sharma**
-
-B.Tech Computer Science and Engineering (Data Science)  
-Manipal University Jaipur
-
----
-
-## License
-
-This project is intended for educational and personal learning purposes.
-
----
-
-⭐ If you find this project useful, consider giving the repository a star.
+Built by [Rudra Sharma](https://github.com/rudrasharma26).

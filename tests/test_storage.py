@@ -1,0 +1,100 @@
+"""Exercise the production Supabase client against an in-memory HTTP transport."""
+
+import json
+from urllib.parse import unquote
+
+import httpx
+import pytest
+from cryptography.fernet import InvalidToken
+from supabase import create_client
+
+from backend import examples, learning
+from utils.storage import Conflict, WorkspaceStore
+
+
+@pytest.fixture
+def database():
+    rows = {}
+
+    def respond(req):
+        assert req.url.path == "/rest/v1/devices"
+        if req.method == "POST":
+            body = json.loads(req.content)
+            key = body["user_id"]
+            if key in rows:
+                return httpx.Response(409, json={"message": "duplicate", "code": "23505"})
+            rows[key] = body
+            return httpx.Response(201, json=[body])
+        key = unquote(req.url.params["user_id"]).removeprefix("eq.")
+        row = rows.get(key)
+        if req.method == "GET":
+            assert req.url.params["limit"] == "1"
+            return httpx.Response(200, json=[row] if row else [])
+        assert req.method == "PATCH"
+        if not row or req.url.params["username"] != "eq." + row["username"]:
+            return httpx.Response(200, json=[])
+        row.update(json.loads(req.content))
+        return httpx.Response(200, json=[row])
+
+    client = create_client("https://test.supabase.co", "sb_secret_test_only")
+    client.postgrest.session = httpx.Client(
+        transport=httpx.MockTransport(respond), base_url="https://test.supabase.co/rest/v1"
+    )
+    yield client, rows
+    client.postgrest.session.close()
+
+
+def test_reopen_legacy_and_isolation(database):
+    db, rows = database
+    email = "one@example.invalid"
+    rows[email] = {
+        "history": '[{"topic":"Algebra"}]',
+        "favourites": [{"topic": "Biology"}],
+        "streak_count": 3,
+    }
+    original = rows[email].copy()
+    store = WorkspaceStore(db, email, "testing")
+    book = store.load()
+    assert book["history"][0]["topic"] == "Algebra"
+    assert book["favorites"][0]["topic"] == "Biology" and book["streak"] == 3
+    item = learning.add_lesson(
+        book, "My topic", "Inbox", "Learn Mode", "Beginner", examples.material("Binary search")
+    )
+    item["notes"] = "My private notes"
+    item["turns"] = [["Question", "Response"]]
+    store.save(book)
+    assert rows[email] == original
+    assert "My private notes" not in str(rows[store.row])
+    assert WorkspaceStore(db, email, "testing").load() == book
+    second = WorkspaceStore(db, "two@example.invalid", "testing")
+    assert second.load() == learning.workspace()
+    rows[second.row] = rows[store.row]
+    with pytest.raises(InvalidToken):
+        second.load()
+    with pytest.raises(Conflict):
+        second.save(book)
+
+
+def test_concurrent_tabs(database):
+    db, _ = database
+    a, b = [WorkspaceStore(db, "a@example.invalid", "testkey") for _ in range(2)]
+    book = a.load()
+    a.save(book)
+    old = b.load()
+    book["streak"] = 8
+    a.save(book)
+    with pytest.raises(Conflict):
+        b.save(old)
+    assert b.load()["streak"] == 8
+
+
+def test_bad_secret_never_overwrites(database):
+    db, _ = database
+    store = WorkspaceStore(db, "user", "key")
+    store.save(store.load())
+    wrong = WorkspaceStore(db, "user", "wrong")
+    with pytest.raises(InvalidToken):
+        wrong.load()
+    with pytest.raises(Conflict):
+        wrong.save(learning.workspace())
+    assert store.load() == learning.workspace()
