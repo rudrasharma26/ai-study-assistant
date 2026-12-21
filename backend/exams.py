@@ -114,7 +114,7 @@ def forget_lesson(book, lesson_id):
                 paper["phase"] = "check"
 
 
-def respond(book, value, flagged, *, pause=False):
+def respond(book, value, flagged, *, pause=False, confidence=None):
     paper = book["paper"]
     if paper["phase"] != "answer":
         raise ValueError("This paper is not accepting answers.")
@@ -124,6 +124,12 @@ def respond(book, value, flagged, *, pause=False):
     text = (value or "").strip()
     if len(text) > 800 or (text and q["type"] == "mcq" and text not in q["options"]):
         raise ValueError("Invalid answer.")
+    if confidence is not None and confidence not in L.CONFIDENCE:
+        raise ValueError("Unknown confidence rating")
+    if text and confidence:
+        card["confidence"] = confidence
+    else:
+        card.pop("confidence", None)
     card.update(answer=text, flagged=bool(flagged))
     if not pause:
         following = next((n for n in range(i + 1, len(cards)) if not cards[n]["answer"]), None)
@@ -155,13 +161,15 @@ def finish(book, day):
     cards = paper["cards"]
     available = bank(book)
     if any(
-        c.get("grade") not in ("incorrect", "correct", "partial") or reference(c) not in available
+        c.get("grade") not in ("incorrect", "correct", "partial")
+        or reference(c) not in available
+        or ("confidence" in c and c["confidence"] not in L.CONFIDENCE)
         for c in cards
     ):
         raise ValueError("Check every answer before finishing.")
     for card in cards:
         item, _ = available[reference(card)]
-        L.record_answer(book, item, card["index"], card["grade"], day)
+        L.record_answer(book, item, card["index"], card["grade"], day, confidence=card.get("confidence"))
     paper.update(phase="complete", date=day.isoformat())
     summary = {
         "date": paper["date"],
@@ -183,6 +191,7 @@ def correction_sheet(book):
         lines.extend(
             [
                 f"{n}. {lesson['title']} ({card['grade']})",
+                *([f"Confidence: {card['confidence']}"] if "confidence" in card else []),
                 q["question"],
                 f"Your answer: {answer}",
                 f"Reference: {L.answer_text(q)}",

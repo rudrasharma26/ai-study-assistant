@@ -235,18 +235,96 @@ def test_mock_exam_flow():
     click(app, "Start test · 1")
     paper = app.session_state["book"]["paper"]
     app.radio[0].set_value("A")
+    app.segmented_control[0].select("Unsure")
     next(c for c in app.checkbox if c.label == "Flag for another look").check()
     click(app, "Save and exit")
     assert paper["cards"][0]["flagged"]
     click(app, "Resume test")
     assert app.radio[0].value == "A"
+    assert app.segmented_control[0].value == "Unsure"
+    app.segmented_control[0].select("Sure")
     click(app, "Save and continue")
     assert not app.session_state["book"]["activity"]
     click(app, "Submit test")
     assert app.session_state["book"]["exam_history"][0]["size"] == 1
+    assert app.session_state["book"]["last_paper"]["cards"][0]["confidence"] == "Sure"
     click(app, "New test")
     click(app, "View last result")
     assert any(x.label == "Correction sheet" for x in app.get("download_button"))
+
+
+def test_confidence_filters_mixed_test_and_subjects():
+    app = start()
+    click(app, "Explore the demo")
+    click(app, "Practice")
+    app.segmented_control[0].select("Multiple choice").run()
+    click(app, "Start test · 3")
+    book = app.session_state["book"]
+    lessons = {item["id"]: item for item in book["lessons"]}
+    cards = book["paper"]["cards"]
+    for n, rating in enumerate(["Sure", "Guess", "Unsure"]):
+        item = lessons[cards[n]["lesson"]]
+        question = item["material"]["quiz"][cards[n]["index"]]
+        answer = question["answer"]
+        if n == 0:
+            answer = next(k for k in question["options"] if k != answer)
+        app.radio[0].set_value(answer)
+        assert app.segmented_control[0].value is None
+        app.segmented_control[0].select(rating)
+        if n == 2:
+            next(c for c in app.checkbox if c.label == "Flag for another look").check()
+        click(app, "Save and continue")
+    click(app, "Submit test")
+    for name, number in [("Confident misses", 1), ("Correct guesses", 2), ("Flagged", 3)]:
+        app.segmented_control[0].select(name).run()
+        assert [b.key for b in app.button if b.label == "Study lesson"] == [f"study_{number}"]
+    click(app, "Confidence report")
+    subject = lessons[cards[1]["lesson"]]["subject"]
+    next(box for box in app.selectbox if box.label == "Filter by subject").select(subject).run()
+    assert not any(b.label.startswith("Retry confident") for b in app.button)
+    click(app, "Check guesses · 1")
+    assert book["paper"]["cards"][0]["lesson"] == cards[1]["lesson"]
+
+
+def test_quiz_confidence_and_targeted_retest():
+    app = start()
+    for action in ("Explore the demo", "Open", "Test yourself"):
+        click(app, action)
+    app.radio[0].set_value("A")
+    app.segmented_control[1].select("Sure")
+    click(app, "Check answer")
+    click(app, "Confidence report")
+    assert app.segmented_control(key="progress_view").value == "Confidence"
+    book = app.session_state["book"]
+    assert book["lessons"][0]["confidence"] == {"0": "Sure"}
+    click(app, "Retry confident misses · 1")
+    assert app.segmented_control[0].value is None
+    app.radio[0].set_value("B")
+    app.segmented_control[0].select("Guess")
+    click(app, "Save and exit")
+    click(app, "Progress")
+    app.segmented_control(key="progress_view").select("Confidence").run()
+    assert not any(b.label.startswith("Retry confident") for b in app.button)
+    click(app, "Resume test")
+    assert app.segmented_control[0].value == "Guess"
+    click(app, "Save and continue")
+    click(app, "Submit test")
+    assert book["lessons"][0]["confidence"] == {"0": "Guess"}
+    app.segmented_control[0].select("Correct guesses").run()
+    assert any(x.label == "Study lesson" for x in app.button)
+    click(app, "Confidence report")
+    click(app, "Check guesses · 1")
+    assert book["paper"]["cards"][0]["lesson"] == book["lessons"][0]["id"]
+    assert not book["paper"]["cards"][0]["answer"]
+    assert app.segmented_control[0].value is None
+    app.radio[0].set_value("B")
+    click(app, "Save and continue")
+    click(app, "Submit test")
+    assert not book["lessons"][0]["confidence"]
+    click(app, "Progress")
+    app.segmented_control(key="progress_view").select("Confidence").run()
+    click(app, "Go to practice")
+    assert any(x.label == "Start daily mix" for x in app.button)
 
 
 def test_daily_mix_marking_and_pause():

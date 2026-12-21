@@ -30,12 +30,18 @@ After sync resumes, use **Library → Study packs → Import lessons** to previe
 ## Release checklist
 
 1. Run lint, formatting checks and tests from a clean checkout. Public-repository CI repeats the checks. Private-repository runs are disabled to avoid introducing hosted runner charges.
-2. Check the release number under **About** in the Streamlit menu. For 2.5 follow the [study pack walkthrough](../README.md#try-a-study-pack) in the demo. Add all three lessons and verify that a second preview skips them. Follow the [notebook walkthrough](../README.md#try-the-notebook-in-a-minute) and verify that the correction remains visible after recovery. Open **Planner** and check the seven daily totals. Change the daily limit, set a rest day, and start a scheduled test. Verify that a Daily Mix can be paused, resumed and submitted. After deploying, test signed-out access and the demo. Check a quiz, notes, a review and a calendar download.
+2. Check the release number under **About** in the Streamlit menu. For 2.6 follow the [confidence walkthrough](../README.md#try-the-confidence-report). Verify that the retry moves the question from confident misses to correct guesses. In a fresh demo, follow the [study pack walkthrough](../README.md#try-a-study-pack) in the demo. Add all three lessons and verify that a second preview skips them. Follow the [notebook walkthrough](../README.md#try-the-notebook-in-a-minute) and verify that the correction remains visible after recovery. Open **Planner** and check the seven daily totals. Change the daily limit, set a rest day, and start a scheduled test. Verify that a Daily Mix can be paused, resumed and submitted. After deploying, test signed-out access and the demo. Check a quiz, notes, a review and a calendar download.
 3. In a fresh browser, verify that Google sign-in points to the production callback. Test a complete sign-in with a dedicated test account and confirm that a saved note reopens after a new session.
 4. If free models are unavailable, use a starter lesson or local practice. Check the provider status and key permissions before retrying. Keep price ceilings in place.
 5. If a release must be rolled back, revert its commit on main and redeploy. The previous app reads its original records. It will not display the new encrypted rows. The previous release also had different inference pricing and logging behavior, so review those before bringing it back.
 
 The optional planner settings store a daily limit and weekly rest days alongside existing workspace data. Schedules are recalculated on demand. An encrypted workspace can hold one unfinished test with saved responses, the last completed correction sheet and up to 12 score summaries. No schema migration is required. Deleting a lesson removes its unfinished questions and clears a last correction sheet that includes it. Aggregate scores remain. The downloadable correction sheet contains plain text answers. Keep it private.
+
+## Confidence ratings
+
+Version 2.6 stores an optional `confidence` map on each lesson, keyed by the same question indices as `results`. Test drafts and the last correction sheet keep their own per-answer ratings. A completed test updates the lesson only after all grades are available. A new unrated grade clears that question's previous rating. Older records work without migration or invented ratings.
+
+Personal workspace downloads include these ratings. The downloadable correction sheet includes ratings next to answers. Shareable study packs omit them. If rolling back to 2.5, keep backups created by 2.6 until the newer importer is available again. The 2.5 file validator rejects unknown lesson fields.
 
 ## Mistake notebook
 

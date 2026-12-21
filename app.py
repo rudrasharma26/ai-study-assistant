@@ -12,8 +12,8 @@ st.set_page_config(
     initial_sidebar_state="auto",
     menu_items={
         "About": (
-            "### StudyVerse 2.5\n\n"
-            "Open **Library** to import a study pack, restore missing lessons or make your own pack. "
+            "### StudyVerse 2.6\n\n"
+            "Rate your confidence on quizzes and tests. Open **Progress** to revisit confident misses and correct guesses. "
             "Voice input uses browser dictation. Only confirmed text enters the topic field.\n\n"
             "AI explanations and automatic grades can be inaccurate. Check your course materials."
         )

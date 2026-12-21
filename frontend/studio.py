@@ -4,9 +4,10 @@ from html import escape
 
 import streamlit as st
 
-from backend import exams
+from backend import confidence, exams
 from backend import learning as L
 from backend.reading import goal
+from frontend import confidence as insight
 from frontend.components import safe
 from frontend.session import changed, navigate, open_mistake, s, save, start_paper
 from frontend.styles import hero, label
@@ -121,6 +122,7 @@ def _answer(paper, bank):
                     max_chars=800,
                     placeholder="Explain it in your own words…",
                 )
+            rating = insight.picker(ref, card.get("confidence"))
             flag = st.checkbox("Flag for another look", value=card["flagged"])
             with st.container(horizontal=True):
                 advance = st.form_submit_button(
@@ -129,7 +131,7 @@ def _answer(paper, bank):
                 review = st.form_submit_button("Answer sheet", icon=":material/checklist:")
                 pause = st.form_submit_button("Save and exit", type="tertiary")
             if advance or review or pause:
-                exams.respond(s.book, value, flag, pause=pause)
+                exams.respond(s.book, value, flag, pause=pause, confidence=rating)
                 if review:
                     paper["phase"] = "check"
                 if pause:
@@ -152,6 +154,8 @@ def _check(paper, bank):
         icon = "flag" if card["flagged"] else "check_circle" if answer else "radio_button_unchecked"
         text = " ".join(q["question"].split())
         status = "Skipped" if not answer else "Answered"
+        if card.get("confidence"):
+            status += " · " + card["confidence"]
         if card["flagged"]:
             status += " · Flagged"
         if st.button(
@@ -262,6 +266,10 @@ def _results(paper, bank):
             icon=":material/download:",
             on_click="ignore",
         )
+    report = confidence.summarize(cards)
+    if report.total:
+        insight.chart(report, "This test")
+        insight.report_link()
     by_subject = {}
     for card in cards:
         lesson, _ = bank[exams.reference(card)]
@@ -281,14 +289,23 @@ def _results(paper, bank):
         filters.append("Missed")
     if any(c["flagged"] for c in cards):
         filters.append("Flagged")
+    groups = {"Confident misses": report.sure_misses, "Correct guesses": report.correct_guesses}
+    filters.extend(name for name, refs in groups.items() if refs)
     show = (
         st.segmented_control(
-            "Filter responses", filters, default="All", required=True, label_visibility="collapsed"
+            "Filter responses",
+            filters,
+            default="All",
+            required=True,
+            label_visibility="collapsed",
+            key="resultFilter_" + paper["id"],
         )
         if len(filters) > 1
         else "All"
     )
     for n, card in enumerate(cards, 1):
+        if show in groups and exams.reference(card) not in groups[show]:
+            continue
         if (show == "Missed" and card["grade"] == "correct") or (
             show == "Flagged" and not card["flagged"]
         ):
@@ -296,13 +313,17 @@ def _results(paper, bank):
         item, q = bank[exams.reference(card)]
         correct = card["grade"] == "correct"
         status = card["grade"].capitalize() + (" · Flagged" if card["flagged"] else "")
+        if card.get("confidence"):
+            status += " · " + card["confidence"]
         with st.expander(
             safe(f"{n}. {status} · {item['title']}"),
             icon=":material/check_circle:" if correct else ":material/replay:",
-            expanded=not correct or card["flagged"],
+            expanded=not correct or card["flagged"] or show in groups,
         ):
             st.subheader(safe(q["question"]), anchor=False)
             _compare(q, card)
+            if card.get("confidence"):
+                insight.feedback(card["confidence"], correct)
             if st.button("Study lesson", key=f"study_{n}", icon=":material/auto_stories:"):
                 s.next_tab = "Lesson"
                 navigate("Lesson", item["id"])

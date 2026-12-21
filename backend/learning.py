@@ -1,6 +1,7 @@
 """Study state and scheduling. All dates use the same UTC day across devices."""
 
 from datetime import UTC, datetime, timedelta
+from typing import Literal, get_args
 from uuid import uuid4
 
 MAX_LESSONS = 40
@@ -8,6 +9,8 @@ MAX_SUBJECTS = 20
 MAX_TURNS = 12
 MAX_NOTES = 8000
 INTERVALS = (1, 3, 7, 14, 30, 60)
+Confidence = Literal["Guess", "Unsure", "Sure"]
+CONFIDENCE = get_args(Confidence)
 
 
 def today():
@@ -97,10 +100,17 @@ def rate(lesson, index, grade, day):
     }
 
 
-def record_answer(book, lesson, index, verdict, day):
+def record_answer(book, lesson, index, verdict, day, *, confidence=None):
     if verdict not in ("correct", "incorrect", "partial"):
         raise ValueError("An answer is required")
+    if confidence is not None and confidence not in CONFIDENCE:
+        raise ValueError("Unknown confidence rating")
     key = str(index)
+    # A confidence judgment belongs to exactly one graded attempt.
+    if confidence:
+        lesson.setdefault("confidence", {})[key] = confidence
+    else:
+        lesson.get("confidence", {}).pop(key, None)
     previous = lesson["results"].get(key)
     if verdict != "correct" or previous in ("partial", "incorrect"):
         # Older workspaces only have the latest verdict. Preserve one known

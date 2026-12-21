@@ -52,7 +52,7 @@ def _create():
         placeholder="Select one or more lessons",
     )
     st.caption(
-        "Packs include the subject, title, mode, level, lesson text, questions and answers. Notes, chats, grades, review dates and corrections stay out."
+        "Packs include the subject, title, mode, level, lesson text, questions and answers. Notes, chats, grades, confidence ratings, review dates and corrections stay out."
     )
     if not selected:
         return
@@ -117,7 +117,7 @@ def _import():
         return
     if personal:
         st.caption(
-            "Includes notes, discussions, saved excerpts, corrections, grades and review dates. Your exam dates, tests, activity and settings stay as they are."
+            "Includes notes, discussions, saved excerpts, corrections, grades, confidence ratings and review dates. Your exam dates, tests, activity and settings stay as they are."
         )
     else:
         st.caption("Lessons start with fresh progress. No notes or grades are imported.")

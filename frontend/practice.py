@@ -9,6 +9,7 @@ import streamlit as st
 from backend import ai_handler as ai
 from backend import exams, reading
 from backend import learning as L
+from frontend import confidence
 from frontend.components import safe
 from frontend.quiz import quiz
 from frontend.session import changed, navigate, s, save
@@ -354,6 +355,18 @@ def progress():
         "Progress",
         "See what you practiced, what needs another look and which exams are coming up.",
     )
+    view = st.segmented_control(
+        "Progress view",
+        ["Overview", "Confidence"],
+        key="progress_view",
+        required=True,
+        default=None if "progress_view" in s else "Overview",
+        width="stretch",
+        label_visibility="collapsed",
+    )
+    if view == "Confidence":
+        confidence.dashboard()
+        return
     days = [day - timedelta(days=n) for n in reversed(range(7))]
     week = [book["activity"].get(d.isoformat(), {}) for d in days]
     answers = sum(x.get("answers", 0) for x in week)

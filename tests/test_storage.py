@@ -111,11 +111,12 @@ def test_exam_resumes_on_another_session(database):
         book, "Search", "Inbox", "Learn Mode", "Beginner", examples.material("Binary search")
     )
     exams.start(book, [(item["id"], 1)], "Daily mix")
-    exams.respond(book, "My private response", True, pause=True)
+    exams.respond(book, "My private response", True, pause=True, confidence="Unsure")
     store.save(book)
     assert "My private response" not in str(rows)
     other = WorkspaceStore(db, user, "test").load()
     assert other["paper"] == book["paper"]
+    assert other["paper"]["cards"][0]["confidence"] == "Unsure"
     assert not other["activity"]
 
 
@@ -144,9 +145,10 @@ def test_notebook_annotations_survive_another_session(database):
     )
     learning.record_answer(book, item, 0, "partial", learning.today())
     notebook.annotate(notebook.entries(book)[0], "Concept gap", "private correction")
-    learning.record_answer(book, item, 0, "correct", learning.today())
+    learning.record_answer(book, item, 0, "correct", learning.today(), confidence="Sure")
     store.save(book)
     assert "private correction" not in str(rows)
     restored = WorkspaceStore(db, user, "test").load()
     entry = notebook.entries(restored)[0]
+    assert restored["lessons"][0]["confidence"] == {"0": "Sure"}
     assert entry.recovered and entry.note == "private correction" and entry.reason == "Concept gap"

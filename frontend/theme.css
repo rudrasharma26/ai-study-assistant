@@ -452,3 +452,53 @@
     .stMain .st-key-samplePack{padding:.85rem}
     .sv-pack-list>div{gap:.65rem}
 }
+
+
+/* Confidence controls are optional and remain separate from the answer choices. */
+.stMain [class*="st-key-resultFilter_"] [role=radiogroup]{flex-wrap:wrap;gap:6px;max-width:100%}
+.stMain [class*="st-key-resultFilter_"] button[role=radio]{border-radius:12px!important;margin:0!important}
+.stMain [class*="st-key-resultFilter_"] button[aria-checked=true]{background:var(--action);color:#fff}
+.stMain [class*="st-key-resultFilter_"] button[aria-checked=true] p{color:inherit}
+.stMain :is([class*="st-key-certainty_"],.st-key-progress_view) [role=radiogroup]{
+    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+    padding:5px;width:100%;background:#18153217;border:1px solid var(--border);border-radius:16px}
+.stMain .st-key-progress_view [role=radiogroup]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stMain :is([class*="st-key-certainty_"],.st-key-progress_view) button[role=radio]{
+    margin:0!important;min-width:0;width:100%;border-radius:11px!important;
+    background:var(--glass);border:1px solid transparent!important;color:inherit}
+.stMain :is([class*="st-key-certainty_"],.st-key-progress_view) button[role=radio]:hover{border-color:var(--iris)!important}
+.stMain :is([class*="st-key-certainty_"],.st-key-progress_view) button[aria-checked=true]{
+    background:linear-gradient(120deg,var(--action),#5846bf);color:white!important;box-shadow:0 3px 9px #231b5338}
+.stMain :is([class*="st-key-certainty_"],.st-key-progress_view) button p{color:inherit!important}
+.stMain [class*="st-key-certainty_"] button p:before{content:"";display:inline-block;width:.6rem;height:.6rem;
+    border:1.5px solid currentColor;border-radius:50%;margin-right:.5rem}
+.stMain [class*="st-key-certainty_"] button:nth-child(2) p:before{background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+.stMain [class*="st-key-certainty_"] button:nth-child(3) p:before{background:currentColor}
+.sv-confidence,.st-key-sureMisses,.st-key-rightGuesses{
+    border:1px solid var(--border);border-radius:22px;padding:clamp(1rem,2vw,1.6rem);
+    background:linear-gradient(128deg,var(--soft),var(--glass))}
+.sv-confidence header{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;justify-content:space-between;margin-bottom:1rem}
+.sv-confidence header span{font-size:.87rem;color:var(--muted)}
+.sv-confidence>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1vw,16px)}
+.sv-dial{--tone:#ffb781;display:flex;align-items:center;flex-direction:column;
+    background:radial-gradient(ellipse at 50% 110%,color-mix(in srgb,var(--tone) 15%,transparent),transparent 82%),var(--glass);
+    border:1px solid var(--border);border-radius:17px;padding:1rem .2rem;position:relative}
+.sv-dial:nth-child(2){--tone:var(--iris)}
+.sv-dial:nth-child(3){--tone:var(--sea)}
+.sv-dial>div{position:absolute;top:1rem;width:min(90%,8rem);aspect-ratio:1;border-radius:50%;
+    background:conic-gradient(from 225deg,var(--tone) var(--turn),#9691c53d var(--turn) 270deg,transparent 270deg);
+    mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px))}
+.sv-dial span{font-size:.88rem;font-weight:600;margin-top:2rem}
+.sv-dial strong{font-size:1.75rem;line-height:1.25;letter-spacing:-.04em}
+.sv-dial small{color:var(--muted);margin-top:2rem;font-variant-numeric:tabular-nums}
+.st-key-sureMisses{background:linear-gradient(130deg,#fa945a1a,var(--glass));border-color:#f5ad8044}
+.st-key-rightGuesses{background:linear-gradient(130deg,#2de8c415,var(--glass));border-color:#66dbc640}
+@media(max-width:680px){
+    .sv-confidence{padding:.8rem}
+    .sv-dial{border-radius:12px}
+    .sv-dial>div{position:static;width:min(90%,5rem);margin-bottom:-.5rem}
+    .sv-dial span,.sv-dial small{margin-top:.2rem;font-size:.75rem;text-align:center}
+    .sv-dial strong{font-size:1.25rem}
+    .stMain [class*="st-key-certainty_"] button p:before{display:none}
+    .stMain [class*="st-key-certainty_"] button[role=radio]{padding:4px;font-size:.8rem}
+}

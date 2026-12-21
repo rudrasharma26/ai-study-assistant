@@ -34,7 +34,7 @@ def book():
         bookmark=1,
         starred=True,
     )
-    L.record_answer(book, item, 0, "partial", DAY)
+    L.record_answer(book, item, 0, "partial", DAY, confidence="Sure")
     notebook.annotate(notebook.entries(book)[0], "Concept gap", "PRIVATE correction")
     return book
 
@@ -62,6 +62,7 @@ def test_public_pack_is_allowlisted_and_starts_fresh(book):
     item = book["lessons"][0]
     data = transfer.export_pack([item])
     assert b"PRIVATE" not in data and item["id"].encode() not in data
+    assert b'"confidence"' not in data
     assert set(json.loads(data)["lessons"][0]) == {"title", "mode", "level", "subject", "material"}
     pack = transfer.parse(data)
     target = transfer.merge(L.workspace(), pack, [0])
@@ -124,6 +125,8 @@ def test_bad_file(bad):
         ("cards", {"0": {"level": 999}}),
         ("results", {"999": "partial"}),
         ("results", {"0": "wrong"}),
+        ("confidence", {"1": "Sure"}),
+        ("confidence", {"0": "unknown"}),
         ("bookmark", -1),
         ("mistakes", {"0": {"misses": 1, "reason": "unknown"}}),
         ("notes", "PRIVATE" * 1500),

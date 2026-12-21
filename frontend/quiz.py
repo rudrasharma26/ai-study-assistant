@@ -7,6 +7,7 @@ import streamlit as st
 
 from backend import ai_handler as ai
 from backend import learning as L
+from frontend import confidence
 from frontend.components import safe
 from frontend.session import changed, navigate, open_mistake, s
 from frontend.styles import NOVA, label
@@ -120,6 +121,7 @@ def _answer_form(item, i, current, use_ai, celebrate):
                 key="input_" + ref,
                 placeholder="Write what you remember, in your own words…",
             )
+        rating = confidence.picker(ref)
         if st.form_submit_button(
             "Check answer", key="check_" + ref, icon=":material/check_circle:", type="primary"
         ):
@@ -127,7 +129,7 @@ def _answer_form(item, i, current, use_ai, celebrate):
                 st.info("Give it a try before checking.")
             else:
                 verdict, feedback = ai.grade(q, value, use_ai)
-                L.record_answer(s.book, item, i, verdict, L.today())
+                L.record_answer(s.book, item, i, verdict, L.today(), confidence=rating)
                 current["grades"][str(i)] = verdict
                 current["answers"][i] = (q.get("options", {}).get(value, value), feedback)
                 celebrate()
@@ -158,6 +160,9 @@ def _feedback(item, i, current, position):
     st.markdown("**Reference answer**  \n" + safe(L.answer_text(q)))
     if feedback and feedback != "Exact match":
         st.caption(safe(feedback))
+    rating = item.get("confidence", {}).get(str(i))
+    if rating:
+        confidence.feedback(rating, excellent)
     pivot = order.index(i) + 1
     pending = [n for n in order[pivot:] + order[:pivot] if str(n) not in grades]
     with st.container(horizontal=True):
@@ -177,6 +182,8 @@ def _feedback(item, i, current, position):
                 navigate("Progress")
         if not excellent and st.button("Review mistake", icon=":material/auto_stories:"):
             open_mistake((item["id"], i))
+        if rating:
+            confidence.report_link()
         if st.button("Try again", type="tertiary"):
             del grades[str(i)]
             current["answers"].pop(i, None)

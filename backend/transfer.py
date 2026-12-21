@@ -86,6 +86,7 @@ class SavedLesson(Lesson):
     starred: bool
     cards: dict[str, Card] = Field(max_length=30)
     results: dict[str, Grade] = Field(max_length=30)
+    confidence: dict[str, L.Confidence] = Field(default_factory=dict, max_length=30)
     mistakes: dict[str, Correction] = Field(default_factory=dict, max_length=30)
     read: list[Index] = Field(default_factory=list, max_length=10000)
     bookmark: Index = 0
@@ -98,6 +99,8 @@ class SavedLesson(Lesson):
         indices = {str(i) for i in range(len(self.material.quiz))}
         if not self.cards.keys() <= indices or not self.results.keys() <= indices:
             raise ValueError("Question index outside this lesson")
+        if not self.confidence.keys() <= self.results.keys():
+            raise ValueError("Rating without a grade")
         if not self.mistakes.keys() <= self.results.keys() or any(
             m.reason not in notebook.REASONS for m in self.mistakes.values()
         ):

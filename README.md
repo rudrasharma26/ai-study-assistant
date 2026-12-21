@@ -1,12 +1,27 @@
 # StudyVerse
 
-**2.5 · Study packs and lesson recovery**
+**2.6 · Confidence tracking and targeted retries**
 
 [Open StudyVerse](https://studyverse.streamlit.app/) · [Release checks](https://github.com/rudrasharma26/ai-study-assistant/actions/workflows/checks.yml) · [Deployment guide](docs/operations.md)
 
 StudyVerse turns a question, a PDF or a set of notes into a lesson and a practice plan. Quiz results guide what you revisit, exam dates guide when you study, and the mistake notebook keeps track of what you changed after a wrong answer.
 
 ![StudyVerse observatory at sunset](frontend/horizon.svg)
+
+## Try the confidence report
+
+Two answers can earn the same score even when one was a guess. Rate your confidence before checking an answer to see which questions deserve another look.
+
+1. [Open StudyVerse](https://studyverse.streamlit.app/) and choose **Explore the demo**. Open **Binary search → Test yourself**.
+2. On the first question, choose **A** and **Sure**. Select **Check answer → Confidence report**. The question appears under **Confident misses**.
+3. Select **Retry confident misses**, choose **B** and **Guess**, then **Save and continue → Submit test**.
+4. Open **Confidence report** again. The question now appears under **Correct guesses**. Use **Check guesses** to try explaining why the array has to be sorted.
+
+Ratings are optional on lesson quizzes and practice tests. Choose **Guess**, **Unsure** or **Sure**, or select the same rating again to clear it. The report and retries use no model calls.
+
+- **Progress → Confidence** compares accuracy for each rating, across all subjects or one subject. It counts each question once, using its latest graded answer. An unrated retry removes the previous rating. A flashcard review leaves it alone.
+- **Confident misses** includes partial and incorrect answers marked Sure. **Correct guesses** includes fully correct answers marked Guess. Preview and retry up to 20 questions at a time. A saved test must be finished or discarded first.
+- **Test results** show the ratings from that test. A saved draft affects the report only after all answers are graded. Ratings never change a score or review date. Graded retries update both as usual.
 
 ## Try a study pack
 
@@ -18,8 +33,8 @@ The demo lasts for one session. Creating, previewing and importing packs use no 
 
 | File | How to make it | What importing does |
 | --- | --- | --- |
-| Study pack | **Library → Study packs → Create a pack** | Adds the selected material with fresh progress. Notes, chats, grades, review dates and corrections stay out. |
-| Private backup | **Download workspace** under **Account** or **Demo options** | Recovers missing lessons with notes, discussions, saved excerpts, bookmarks, grades, corrections and review dates. Skips existing lesson IDs. |
+| Study pack | **Library → Study packs → Create a pack** | Adds the selected material with fresh progress. Notes, chats, grades, confidence ratings, review dates and corrections stay out. |
+| Private backup | **Download workspace** under **Account** or **Demo options** | Recovers missing lessons with notes, discussions, saved excerpts, bookmarks, grades, confidence ratings, corrections and review dates. Skips existing lesson IDs. |
 
 Upload trusted StudyVerse JSON files up to 8 MB under **Import lessons**. Both paths preserve existing lessons, tests, exam dates, settings and activity totals. The 4 MB encrypted workspace limit still applies to synced accounts.
 
@@ -69,7 +84,7 @@ Open **Planner → Study days** to save your daily limit and weekly rest days. S
 | Mistakes | Track repeat misses, write corrections, retry selected questions and revisit recovered answers. |
 | Review | Practice missed questions, write your own flashcards and rate recall. |
 | Planner | Set exam dates and a daily card budget. Download a seven-day calendar file. |
-| Progress | See last-checked scores by subject and seven days of practice milestones, ratings and accuracy. Change the daily practice goal in Account. |
+| Progress | Check weekly activity, compare confidence with accuracy and retry specific questions. Change the daily practice goal in Account. |
 | Compare | Generate a side-by-side explanation, decision guide and export. |
 
 ## Local development
@@ -101,6 +116,7 @@ Tests use simulated identities, HTTP transports and model replies. They exercise
 
 The Streamlit interface delegates scheduling, grading and persistence to separate Python modules. The notebook and planner use the same lesson IDs and question indices as Practice, so a retry updates the original question.
 
+- [Confidence reporting](backend/confidence.py) groups the latest graded questions or a completed test by rating. It reuses question references to build practice sets without copying submitted answers.
 - [Study packs](backend/transfer.py) validate versioned JSON, export only selected material fields and build a separate workspace for a single save. A failed save leaves the current library in place.
 - [Mistake notebook](backend/notebook.py) derives open and recovered entries from grades and compact per-question history. It stores no extra copy of submitted answers. Corrections stay out of model prompts.
 - [Practice engine](backend/exams.py) separates draft answers from completed grades and keeps a correction sheet for the latest test.
