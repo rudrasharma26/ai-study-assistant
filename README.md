@@ -1,12 +1,29 @@
 # StudyVerse
 
-**2.4 · Mistake notebook**
+**2.5 · Study packs and lesson recovery**
 
 [Open StudyVerse](https://studyverse.streamlit.app/) · [Release checks](https://github.com/rudrasharma26/ai-study-assistant/actions/workflows/checks.yml) · [Deployment guide](docs/operations.md)
 
 StudyVerse turns a question, a PDF or a set of notes into a lesson and a practice plan. Quiz results guide what you revisit, exam dates guide when you study, and the mistake notebook keeps track of what you changed after a wrong answer.
 
 ![StudyVerse observatory at sunset](frontend/horizon.svg)
+
+## Try a study pack
+
+1. [Open StudyVerse](https://studyverse.streamlit.app/) and choose **Explore the demo → Library → Study packs**.
+2. Turn on **Try sample pack**. Preview [three probability lessons](assets/probability.json) with nine questions on dice, conditional probability and drawing without replacement.
+3. Select the lessons you want and add them to your library. Open **Why seven beats two** to try the first quiz. Importing the same pack again skips matching material.
+
+The demo lasts for one session. Creating, previewing and importing packs use no model calls.
+
+| File | How to make it | What importing does |
+| --- | --- | --- |
+| Study pack | **Library → Study packs → Create a pack** | Adds the selected material with fresh progress. Notes, chats, grades, review dates and corrections stay out. |
+| Private backup | **Download workspace** under **Account** or **Demo options** | Recovers missing lessons with notes, discussions, saved excerpts, bookmarks, grades, corrections and review dates. Skips existing lesson IDs. |
+
+Upload trusted StudyVerse JSON files up to 8 MB under **Import lessons**. Both paths preserve existing lessons, tests, exam dates, settings and activity totals. The 4 MB encrypted workspace limit still applies to synced accounts.
+
+**Keep workspace downloads private.** Before sharing a pack, use **Inspect file contents** to review each lesson. Packs include titles, subjects, levels, study modes, answer keys and custom flashcards. Lesson text can quote uploaded sources.
 
 ## Try the notebook in a minute
 
@@ -84,6 +101,7 @@ Tests use simulated identities, HTTP transports and model replies. They exercise
 
 The Streamlit interface delegates scheduling, grading and persistence to separate Python modules. The notebook and planner use the same lesson IDs and question indices as Practice, so a retry updates the original question.
 
+- [Study packs](backend/transfer.py) validate versioned JSON, export only selected material fields and build a separate workspace for a single save. A failed save leaves the current library in place.
 - [Mistake notebook](backend/notebook.py) derives open and recovered entries from grades and compact per-question history. It stores no extra copy of submitted answers. Corrections stay out of model prompts.
 - [Practice engine](backend/exams.py) separates draft answers from completed grades and keeps a correction sheet for the latest test.
 - [Session boundary](frontend/session.py) separates guest data from authenticated sessions and reports sync failures.

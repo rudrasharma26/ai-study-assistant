@@ -367,3 +367,80 @@ def test_notebook_filters_legacy_pagination_and_test_feedback():
     assert book["lessons"][0]["mistakes"]["0"]["misses"] == 2
     click(app, "Practice this page · 5")
     assert len(book["paper"]["cards"]) == 5
+
+
+def test_study_pack_demo_and_duplicate_protection():
+    app = start()
+    for action in ("Explore the demo", "Library", "Study packs"):
+        click(app, action)
+    app.toggle(key="sample_open").set_value(True).run()
+    assert len(app.session_state["book"]["lessons"]) == 3
+    click(app, "Add 3 lessons to library")
+    assert len(app.session_state["book"]["lessons"]) == 6
+    click(app, "Study packs")
+    app.toggle(key="sample_open").set_value(True).run()
+    assert any("No new lessons" in note.value for note in app.info)
+    app.segmented_control(key="packMode").select("Create a pack").run()
+    app.multiselect[0].select(0).run()
+    assert not app.exception
+    assert any(x.label == "Download study pack" for x in app.get("download_button"))
+
+
+def test_workspace_upload_and_failed_save(monkeypatch):
+    import json
+
+    store = Mock()
+    initial = learning.workspace()
+    learning.visit(initial, learning.today())
+    store.load.return_value = initial
+    monkeypatch.setattr(st, "user", User(email="transfer@example.invalid"))
+    monkeypatch.setattr(session, "_connect", lambda *_: store)
+    app = start()
+    click(app, "Library")
+    click(app, "Study packs")
+    app.file_uploader[0].upload("invalid.json", b"bad file", "application/json").run()
+    assert app.error and not app.exception
+    source = learning.workspace()
+    lesson = learning.add_lesson(
+        source, "Search", "Inbox", "Learn Mode", "Beginner", examples.material("Binary search")
+    )
+    lesson["notes"] = "Personal note"
+    app.file_uploader[0].upload("workspace.json", json.dumps(source).encode(), "application/json").run()
+    store.save.assert_not_called()
+    store.save.side_effect = [OSError("PRIVATE"), None]
+    click(app, "Add 1 lesson to library")
+    assert not app.session_state["book"]["lessons"] and "PRIVATE" not in app.error[0].value
+    click(app, "Add 1 lesson to library")
+    assert app.session_state["book"]["lessons"][0] == lesson
+    assert store.save.call_count == 2
+
+
+def test_demo_pack_respects_backup_limit(monkeypatch):
+    app = start()
+    for name in ("Explore the demo", "Library", "Study packs"):
+        click(app, name)
+    app.toggle(key="sample_open").set_value(True).run()
+    monkeypatch.setattr(session, "MAX_FILE", len(session._workspace_download(app.session_state["book"])))
+    click(app, "Add 3 lessons to library")
+    assert "backup would exceed" in app.error[0].value
+    assert len(app.session_state["book"]["lessons"]) == 3
+
+
+def test_concurrent_update_blocks_pack_import(monkeypatch):
+    store = Mock()
+    initial = learning.workspace()
+    learning.visit(initial, learning.today())
+    store.load.return_value = initial
+    store.save.side_effect = session.Conflict("Newer copy")
+    monkeypatch.setattr(st, "user", User(email="conflict@example.invalid"))
+    monkeypatch.setattr(session, "_connect", lambda *_: store)
+    app = start()
+    click(app, "Library")
+    click(app, "Study packs")
+    app.toggle(key="sample_open").set_value(True).run()
+    click(app, "Add 3 lessons to library")
+    assert app.session_state["conflict"] and app.session_state["pending"]
+    assert not app.session_state["book"]["lessons"]
+    assert not any(b.label == "Add 3 lessons to library" for b in app.button)
+    assert any(x.label == "Download workspace" for x in app.get("download_button"))
+    store.save.assert_called_once()

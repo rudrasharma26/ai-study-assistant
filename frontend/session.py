@@ -10,6 +10,7 @@ from supabase import create_client
 
 from backend import exams
 from backend import learning as L
+from backend.transfer import MAX_FILE
 from frontend.focus import timer
 from frontend.styles import atmosphere, brand, goal, hero, label, status
 from utils.storage import Conflict, WorkspaceStore
@@ -31,6 +32,39 @@ def save():
         s.conflict = True
     except Exception as error:
         log.warning("Workspace save failed (%s)", type(error).__name__)
+
+
+def commit_import(candidate):
+    """Keep the live workspace intact until storage acknowledges the whole import."""
+    if s.demo:
+        if len(_workspace_download(candidate)) > MAX_FILE:
+            st.error("The demo backup would exceed 8 MB. Choose fewer lessons.")
+            return
+    else:
+        if s.pending or s.conflict or not s.store:
+            st.warning("Your current workspace has not synced. Resolve this before importing.")
+            return
+        try:
+            s.store.save(candidate)
+        except Conflict:
+            s.pending = True
+            s.conflict = True
+            st.rerun()
+        except ValueError:
+            st.error("The workspace could not be saved. Try a smaller selection.")
+            return
+        except Exception as error:
+            log.warning("Import save failed (%s)", type(error).__name__)
+            st.error("Could not confirm the import. Refresh and check your library before retrying.")
+            return
+    count = len(candidate["lessons"]) - len(s.book["lessons"])
+    for item in candidate["lessons"][:count]:
+        # A restored lesson may have been deleted in this browser session.
+        for prefix in ("round_", "quiz_idx_"):
+            s.pop(prefix + item["id"], None)
+    s.book = candidate
+    s.notice = f"Added {count} lesson{'s' if count != 1 else ''} to your library"
+    navigate("Library")
 
 
 def changed(message=""):
@@ -192,10 +226,14 @@ def sync_status():
         st.toast(notice, icon=":material/check_circle:")
 
 
+def _workspace_download(book):
+    return json.dumps(book, indent=2, ensure_ascii=False).encode()
+
+
 def download():
     st.download_button(
         "Download workspace",
-        json.dumps(s.book, indent=2, ensure_ascii=False),
+        _workspace_download(s.book),
         "studyverse.json",
         "application/json",
         on_click="ignore",
@@ -218,7 +256,7 @@ def sidebar():
         }
         with st.container(key="navigation"):
             for page, icon in pages.items():
-                active = s.page == page or (page == "Library" and s.page == "Lesson")
+                active = s.page == page or (page == "Library" and s.page in ("Lesson", "Transfer"))
                 if st.button(
                     page,
                     key=f"go_{page}",

@@ -308,6 +308,8 @@ def library():
             label_visibility="collapsed",
         )
         stars = st.toggle("Favorites only")
+        if st.button("Study packs", icon=":material/inventory_2:"):
+            navigate("Transfer")
     items = [
         x
         for x in s.book["lessons"]

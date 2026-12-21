@@ -1,10 +1,11 @@
-# StudyVerse 2.4 uses Components v2 for dictation and the focus timer.
+# StudyVerse 2.5 uses Components v2 for dictation and the focus timer.
 streamlit[auth]==1.68.0
 Authlib==1.9.12
 requests==2.34.2
 python-dotenv==1.2.4
 fpdf2==2.9.0
 supabase==2.34.3
+pydantic==2.14.4
 pypdf==6.21.4
 Pillow==13.0.0
 cryptography==49.0.0

@@ -46,12 +46,9 @@ def set_subject(book, name, exam=None):
     return existing or name
 
 
-def add_lesson(book, title, subject, mode, level, material, source="", day=None):
-    if len(book["lessons"]) >= MAX_LESSONS:
-        raise ValueError("Library full. Export and remove a lesson before creating another.")
-    if subject not in book["subjects"] or not title.strip():
-        raise ValueError("Choose a subject and enter a topic.")
-    lesson = {
+def fresh_lesson(title, subject, mode, level, material, source="", day=None):
+    """Construct a lesson without mutating a workspace or recording a search."""
+    return {
         "id": uuid4().hex,
         "title": title.strip(),
         "subject": subject,
@@ -64,8 +61,17 @@ def add_lesson(book, title, subject, mode, level, material, source="", day=None)
         "turns": [],
         "cards": {},
         "results": {},
-        "starred": any(x["topic"].casefold() == title.strip().casefold() for x in book["favorites"]),
+        "starred": False,
     }
+
+
+def add_lesson(book, title, subject, mode, level, material, source="", day=None):
+    if len(book["lessons"]) >= MAX_LESSONS:
+        raise ValueError("Library full. Export and remove a lesson before creating another.")
+    if subject not in book["subjects"] or not title.strip():
+        raise ValueError("Choose a subject and enter a topic.")
+    lesson = fresh_lesson(title, subject, mode, level, material, source, day)
+    lesson["starred"] = any(x["topic"].casefold() == title.strip().casefold() for x in book["favorites"])
     book["lessons"].insert(0, lesson)
     book["history"] = [{"topic": lesson["title"], "study_mode": mode, "difficulty": level}] + [
         h for h in book["history"] if h["topic"].casefold() != lesson["title"].casefold()

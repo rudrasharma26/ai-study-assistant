@@ -1,0 +1,120 @@
+{
+  "format": "studyverse-pack",
+  "version": 1,
+  "lessons": [
+    {
+      "title": "Why seven beats two",
+      "subject": "Probability",
+      "mode": "Learn Mode",
+      "level": "Beginner",
+      "material": {
+        "explanation": "Roll two fair, independent six-sided dice. You win if the sum is seven. A friend wins if the sum is two. Are your chances equal?\n\n### Count the outcomes\n\nImagine a red die and a blue die. Each red result pairs with six possible blue results. That gives 36 equally likely ordered pairs. The pair (1, 6) is different from (6, 1).\n\n| Sum | Ordered pairs | Chance |\n| --- | --- | --- |\n| 2 | (1, 1) | 1/36 |\n| 7 | (1, 6), (2, 5), (3, 4), (4, 3), (5, 2), (6, 1) | 6/36 |\n\n### Check the shortcut\n\nThere are eleven possible sums. Dividing by eleven would give every sum the same chance. But six pairs produce seven and only one pair produces two. You are six times as likely to win as your friend.\n\nTry the same count for eight. Start with (2, 6) and finish with (6, 2).",
+        "summary": "Seven is six times as likely as two because six of the 36 equally likely pairs produce seven.",
+        "important_points": "- Label the dice to keep track of order.\n- Count equally likely outcomes before grouping them by sum.\n- Divide favorable outcomes by all equally likely outcomes.",
+        "quiz": [
+          {
+            "type": "short",
+            "question": "How many equally likely ordered pairs are there for two fair, independent six-sided dice?",
+            "answer": "36"
+          },
+          {
+            "type": "mcq",
+            "question": "Why does a sum of seven occur more often than a sum of two?",
+            "answer": "C",
+            "options": {
+              "A": "There are more faces on the red die",
+              "B": "Seven is the largest possible sum",
+              "C": "More ordered pairs produce seven",
+              "D": "Each sum has probability 1/11"
+            }
+          },
+          {
+            "type": "short",
+            "question": "How many ordered pairs give a sum of eight?",
+            "answer": "5"
+          }
+        ]
+      }
+    },
+    {
+      "title": "When the denominator changes",
+      "subject": "Probability",
+      "mode": "Learn Mode",
+      "level": "Beginner",
+      "material": {
+        "explanation": "A club has 40 members. You pick a member uniformly at random and learn that they travel by bike. How likely are they to attend the morning session?\n\n### Narrow the group\n\n| Session | Bike | Walk | Total |\n| --- | --- | --- | --- |\n| Morning | 12 | 8 | 20 |\n| Evening | 4 | 16 | 20 |\n| Total | 16 | 24 | 40 |\n\nThe clue rules out everyone who walks. Of the 16 cyclists, 12 attend in the morning. So the answer is 12/16, or 75%.\n\n### Reverse the question\n\nNow pick a morning attendee. How likely are they to cycle? The numerator stays at 12, but the group now contains all 20 morning attendees. This gives 12/20, or 60%.\n\nSay the condition aloud before calculating. The words after “given that” identify the group you keep.",
+        "summary": "Conditional probability uses the size of the group that satisfies the condition as the denominator.",
+        "important_points": "- Identify the given information.\n- Count only the people who satisfy it.\n- Swapping the condition can change the answer.",
+        "quiz": [
+          {
+            "type": "mcq",
+            "question": "Given that a member cycles, which denominator is appropriate for the probability of morning attendance?",
+            "answer": "B",
+            "options": {
+              "A": "40",
+              "B": "16",
+              "C": "20",
+              "D": "12"
+            }
+          },
+          {
+            "type": "short",
+            "question": "What percentage of morning attendees cycle? Enter the number without the percent sign.",
+            "answer": "60"
+          },
+          {
+            "type": "mcq",
+            "question": "Which fraction represents the chance that a randomly chosen walker attends in the evening?",
+            "answer": "D",
+            "options": {
+              "A": "16/40",
+              "B": "16/20",
+              "C": "8/24",
+              "D": "16/24"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "title": "Does the first draw matter?",
+      "subject": "Probability",
+      "mode": "Learn Mode",
+      "level": "Beginner",
+      "material": {
+        "explanation": "A bag holds three blue counters and two gold counters. Draw one counter at random, then draw a second. The chance of two blues depends on what happens between draws.\n\n### Put it back\n\nReplace the first counter and mix the bag well. Each draw has a 3/5 chance of blue. Knowing the first result gives no advantage when predicting the second. Multiply 3/5 by 3/5 to get 9/25.\n\n### Keep it out\n\nWithout replacement, a blue first draw leaves two blue counters among four. The chance of a second blue given a first blue is now 2/4. Multiply 3/5 by 2/4 to get 3/10.\n\n### Test for independence\n\nAsk whether knowing the first result changes the probability of the second. The change from 3/5 to 2/4 is enough to show dependence.",
+        "summary": "With replacement and thorough mixing, the draws are independent. Without replacement, the first result changes the composition of the bag.",
+        "important_points": "- Update both the total and the number of favorable counters.\n- For two blues, multiply the first chance by the conditional second chance.\n- Check if the condition changes the second probability.",
+        "quiz": [
+          {
+            "type": "short",
+            "question": "The bag starts with three blue counters and two gold. After drawing blue and keeping it out, how many blue counters remain?",
+            "answer": "2"
+          },
+          {
+            "type": "mcq",
+            "question": "Which expression gives the probability of two blues without replacement?",
+            "answer": "A",
+            "options": {
+              "A": "3/5 × 2/4",
+              "B": "3/5 × 3/5",
+              "C": "3/5 + 2/4",
+              "D": "3/5 × 3/4"
+            }
+          },
+          {
+            "type": "mcq",
+            "question": "What makes the two draws independent in this example?",
+            "answer": "B",
+            "options": {
+              "A": "Drawing two different colors",
+              "B": "Replacing the counter and mixing thoroughly",
+              "C": "Drawing quickly",
+              "D": "Removing all gold counters"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
