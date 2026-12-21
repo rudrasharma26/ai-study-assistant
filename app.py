@@ -6,10 +6,18 @@ from backend.ai_handler import ModelError
 from frontend import components, practice, session, styles
 
 st.set_page_config(
-    page_title="StudyVerse · Study workspace",
+    page_title="StudyVerse · Learn, practice and review",
     page_icon=":material/auto_stories:",
     layout="wide",
     initial_sidebar_state="auto",
+    menu_items={
+        "About": (
+            "### StudyVerse 2.1\n\n"
+            "Try a shuffled round in **Quiz settings** or personalize the sky under **Appearance**. "
+            "Voice input uses browser dictation. Only confirmed text enters the topic field.\n\n"
+            "AI explanations and automatic grades can be inaccurate. Check your course materials."
+        )
+    },
 )
 styles.inject()
 session.initialize()

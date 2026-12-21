@@ -28,7 +28,7 @@ A failed read cannot trigger a write to an empty workspace. During outages users
 ## Release checklist
 
 1. Run lint, formatting checks and tests from a clean checkout. Public-repository CI repeats the checks. Private-repository runs are disabled to avoid introducing hosted runner charges.
-2. After deploying, test signed-out access and the demo. Check a quiz, notes, a review and a calendar download.
+2. Check the release number under **About** in the Streamlit menu. For 2.1 the sidebar includes **Appearance** and the quiz includes **Quiz settings**. After deploying, test signed-out access and the demo. Check a quiz, notes, a review and a calendar download.
 3. In a fresh browser, verify that Google sign-in points to the production callback. Test a complete sign-in with a dedicated test account and confirm that a saved note reopens after a new session.
 4. If free models are unavailable, use a starter lesson or local practice. Check the provider status and key permissions before retrying. Keep price ceilings in place.
 5. If a release must be rolled back, revert its commit on main and redeploy. The previous app reads its original records. It will not display the new encrypted rows. The previous release also had different inference pricing and logging behavior, so review those before bringing it back.
