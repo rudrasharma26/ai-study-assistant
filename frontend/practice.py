@@ -7,8 +7,8 @@ from math import ceil
 import streamlit as st
 
 from backend import ai_handler as ai
+from backend import exams, reading
 from backend import learning as L
-from backend import reading
 from frontend.components import safe
 from frontend.quiz import quiz
 from frontend.session import changed, navigate, s, save
@@ -81,7 +81,16 @@ def _options(item):
             item["subject"] = name
             changed("Lesson moved")
         if st.checkbox("Delete this lesson, its notes and review cards", key="remove_" + item["id"]):
+            if any(
+                card["lesson"] == item["id"]
+                for field in ("paper", "last_paper")
+                for card in s.book.get(field, {}).get("cards", [])
+            ):
+                st.warning(
+                    "This also removes its unfinished test questions and any last correction sheet containing this lesson."
+                )
             if st.button("Permanently delete lesson"):
+                exams.forget_lesson(s.book, item["id"])
                 s.book["lessons"].remove(item)
                 save()
                 navigate("Library")
@@ -367,6 +376,16 @@ def progress():
         st.subheader("Quiz attempts and reviews", anchor=False)
         st.html(f'<div class="sv-week">{bars}</div>')
         st.caption("Each answer check and card rating counts once, including retries.")
+    if history := book.get("exam_history"):
+        with st.container(key="examHistory"):
+            label("Recent tests")
+            for entry in history[:3]:
+                st.write(
+                    f"{entry['date']} · {entry['title']} · **{entry['correct']}/{entry['size']} correct**"
+                )
+            if book.get("last_paper") and not book.get("paper") and st.button("View last result"):
+                s.show_result = True
+                navigate("Practice")
     milestones(book, week)
     label("Subject plan")
     for subject, exam in sorted(book["subjects"].items(), key=lambda x: x[1] or "9999"):
@@ -420,16 +439,16 @@ def planner():
             "Increase the daily budget to fit these cards before the exam or end of the week · "
             + safe(", ".join(f"{subject} ({count})" for subject, count in missed.items()))
         )
-    for i, (day, topics, exams) in enumerate(agenda):
+    for i, (day, topics, deadlines) in enumerate(agenda):
         with st.container(border=True):
             label(("Today · " if i == 0 else "") + day.strftime("%a %d %b"))
-            for subject in exams:
+            for subject in deadlines:
                 st.markdown("**Exam** · " + safe(subject))
             if topics:
                 st.markdown(safe("  ·  ".join(f"{key} ({value})" for key, value in topics.items())))
                 if i == 0 and st.button("Start review", type="primary"):
                     navigate("Review")
-            elif not exams:
+            elif not deadlines:
                 st.caption("No cards scheduled")
     st.caption(
         "This snapshot counts each pending card once. Ratings change the next plan. Add exam dates under Manage subjects."

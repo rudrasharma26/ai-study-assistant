@@ -8,6 +8,7 @@ from datetime import date, timedelta
 import streamlit as st
 from supabase import create_client
 
+from backend import exams
 from backend import learning as L
 from frontend.focus import timer
 from frontend.styles import atmosphere, brand, goal, hero, label, status
@@ -45,6 +46,13 @@ def navigate(page, lesson_id=None):
         s.current = lesson_id
         s.pop("lesson_tab", None)
     st.rerun()
+
+
+def start_paper(refs, title):
+    exams.start(s.book, refs, title)
+    s.show_result = False
+    save()
+    navigate("Practice")
 
 
 def reset():
@@ -196,6 +204,7 @@ def sidebar():
         pages = {
             "Desk": "space_dashboard",
             "Library": "library_books",
+            "Practice": "quiz",
             "Review": "style",
             "Planner": "calendar_month",
             "Progress": "monitoring",

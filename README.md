@@ -10,6 +10,12 @@ StudyVerse turns a topic or course material into a personal study plan. Each les
 
 Choose **Explore the demo**. Open **Binary search**, turn on **Recall mode**, and explain the idea without looking. Compare it with the section and save your version to Notes. Answer the first quiz question, and switch to **Review**. Rate a card, then open **Planner** to see when it returns. No account or model request is needed. Demo changes expire with the session.
 
+## Practice across lessons
+
+Start **Daily mix** from the desk for up to five due questions. The mix puts misses first and alternates between lessons. It shrinks to fit the remaining daily goal. For a custom mock exam, open **Practice**, pick subjects and a question type, then select up to 20 questions.
+
+Flag uncertain answers and edit them on the answer sheet. **Save and exit** keeps one unfinished test in the workspace. After submission, multiple-choice and exact answers are checked locally. Compare other written answers with their references and mark them yourself. Finishing updates the review schedule and records each question once. Retry misses, explore results by subject, or download the correction sheet before completing another test.
+
 ## What you can do
 
 | Area | Workflow |

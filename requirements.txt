@@ -1,4 +1,4 @@
-# StudyVerse 2.1 uses Components v2 for dictation and the focus timer.
+# StudyVerse uses Components v2 for dictation and the focus timer.
 streamlit[auth]==1.68.0
 Authlib==1.9.12
 requests==2.34.2

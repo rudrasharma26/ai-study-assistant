@@ -98,3 +98,22 @@ def test_bad_secret_never_overwrites(database):
     with pytest.raises(Conflict):
         wrong.save(learning.workspace())
     assert store.load() == learning.workspace()
+
+
+def test_exam_resumes_on_another_session(database):
+    from backend import exams
+
+    db, rows = database
+    user = "paper@example.invalid"
+    store = WorkspaceStore(db, user, "test")
+    book = store.load()
+    item = learning.add_lesson(
+        book, "Search", "Inbox", "Learn Mode", "Beginner", examples.material("Binary search")
+    )
+    exams.start(book, [(item["id"], 1)], "Daily mix")
+    exams.respond(book, "My private response", True, pause=True)
+    store.save(book)
+    assert "My private response" not in str(rows)
+    other = WorkspaceStore(db, user, "test").load()
+    assert other["paper"] == book["paper"]
+    assert not other["activity"]

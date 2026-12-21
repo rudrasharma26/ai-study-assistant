@@ -224,3 +224,54 @@ def test_word_clues_mask_only_words():
     assert word_clue("The electric force and the strong force") == "e••••••c   ·   s••••g   ·   f•••e"
     assert not word_clue("42")
     assert not word_clue("$f(x) = x$")
+
+
+def test_mock_exam_flow():
+    app = start()
+    for action in ("Explore the demo", "Practice"):
+        click(app, action)
+    app.segmented_control[0].select("Multiple choice").run()
+    next(sl for sl in app.slider if sl.label == "Questions in this test").set_value(1).run()
+    click(app, "Start test · 1")
+    paper = app.session_state["book"]["paper"]
+    app.radio[0].set_value("A")
+    next(c for c in app.checkbox if c.label == "Flag for another look").check()
+    click(app, "Save and exit")
+    assert paper["cards"][0]["flagged"]
+    click(app, "Resume test")
+    assert app.radio[0].value == "A"
+    click(app, "Save and continue")
+    assert not app.session_state["book"]["activity"]
+    click(app, "Submit test")
+    assert app.session_state["book"]["exam_history"][0]["size"] == 1
+    click(app, "New test")
+    click(app, "View last result")
+    assert any(x.label == "Correction sheet" for x in app.get("download_button"))
+
+
+def test_daily_mix_marking_and_pause():
+    app = start()
+    for action in ("Explore the demo", "Start daily mix"):
+        click(app, action)
+    book = app.session_state["book"]
+    paper = book["paper"]
+    assert len(paper["cards"]) == 5
+    for _ in paper["cards"]:
+        if app.radio:
+            app.radio[0].set_value("B")
+        else:
+            app.text_area[0].input("My recall")
+        click(app, "Save and continue")
+    click(app, "Submit test")
+    assert paper["phase"] == "mark"
+    click(app, "Desk")
+    click(app, "Resume test")
+    for _ in range(5):
+        if paper["phase"] == "complete":
+            break
+        click(app, "Partial")
+    assert book["activity"][learning.today().isoformat()]["answers"] == 5
+    click(app, "Retry missed")
+    assert 0 < len(book["paper"]["cards"]) < 5
+    click(app, "Discard unfinished test")
+    assert "paper" not in book

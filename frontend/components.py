@@ -6,9 +6,9 @@ from html import escape
 import streamlit as st
 
 from backend import ai_handler as ai
-from backend import examples, prompts, reading, sources
+from backend import examples, exams, prompts, reading, sources
 from backend import learning as L
-from frontend.session import navigate, s, save
+from frontend.session import navigate, s, save, start_paper
 from frontend.styles import SCENE, hero, label, metrics
 from frontend.voice import voice_input
 from utils import export
@@ -185,6 +185,40 @@ def _composer():
                 _make(topic.strip(), "", "", upload, True)
 
 
+def _next_practice():
+    paper = s.book.get("paper")
+    refs = [] if paper else exams.daily(s.book, L.today())
+    if not refs and not paper:
+        return
+    if paper:
+        cards = paper["cards"]
+        count = sum(bool(c["answer"]) for c in cards)
+        title = f"{paper['title']} · {count}/{len(cards)} answered"
+        subtitle = "Pick up where you left off."
+    else:
+        lessons = len({ref[0] for ref in refs})
+        title = f"{len(refs)} question{'s' if len(refs) != 1 else ''} from {lessons} lesson{'s' if lessons != 1 else ''}"
+        subtitle = "Due cards, with missed questions first."
+    with st.container(
+        key="dailyPanel", horizontal=True, vertical_alignment="center", horizontal_alignment="distribute"
+    ):
+        st.html(
+            f"""<div class="sv-mix"><div class="sv-stack" aria-hidden="true"><b>✦</b></div><div>
+        <div class="sv-label">{"In progress" if paper else "Daily mix"}</div><strong>{escape(title)}</strong>
+        <small>{subtitle}</small></div></div>""",
+            width="content",
+        )
+        if st.button(
+            "Resume test" if paper else "Start daily mix",
+            icon=":material/bolt:",
+            type="primary" if s.demo else "secondary",
+        ):
+            if paper:
+                navigate("Practice")
+            else:
+                start_paper(refs, "Daily mix")
+
+
 def desk():
     due = L.queue(s.book, L.today())
     lessons = s.book["lessons"]
@@ -213,6 +247,7 @@ def desk():
             (s.book["streak"], "Day streak"),
         ]
     )
+    _next_practice()
     if not s.demo:
         _composer()
     if lessons:

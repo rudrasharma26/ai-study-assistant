@@ -3,7 +3,7 @@
 import streamlit as st
 
 from backend.ai_handler import ModelError
-from frontend import components, practice, session, styles
+from frontend import components, practice, session, studio, styles
 
 st.set_page_config(
     page_title="StudyVerse · Learn, practice and review",
@@ -12,8 +12,8 @@ st.set_page_config(
     initial_sidebar_state="auto",
     menu_items={
         "About": (
-            "### StudyVerse 2.1\n\n"
-            "Try a shuffled round in **Quiz settings** or personalize the sky under **Appearance**. "
+            "### StudyVerse 2.2\n\n"
+            "Start a Daily Mix from your desk or build a mock exam in **Practice**. "
             "Voice input uses browser dictation. Only confirmed text enters the topic field.\n\n"
             "AI explanations and automatic grades can be inaccurate. Check your course materials."
         )
@@ -29,6 +29,7 @@ pages = {
     "Library": components.library,
     "Lesson": practice.lesson,
     "Review": practice.review,
+    "Practice": studio.studio,
     "Planner": practice.planner,
     "Progress": practice.progress,
     "Compare": components.compare,

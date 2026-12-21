@@ -270,3 +270,46 @@
  .st-key-lesson_tab button[role=radio] p{font-size:.83rem}
  .st-key-testCard [role=radiogroup] label{min-height:52px}
 }
+
+/* Practice studio */
+.stMain :is(.st-key-dailyPanel,.st-key-examBuilder,.st-key-examHistory,.sv-result,.sv-paper-meter){
+    border-radius:20px;padding:1.2rem 1.5rem;border:1px solid var(--border);box-shadow:var(--edge);
+    background:linear-gradient(115deg,var(--soft),var(--glass) 60%,#5ddfc010);
+    backdrop-filter:blur(15px)}
+.stMain .st-key-dailyPanel{padding:.95rem 1.45rem;background:linear-gradient(110deg,#47cbb01a,var(--glass) 42%,var(--soft));
+    border-color:color-mix(in srgb,var(--sea) 21%,transparent)}
+.sv-mix,.sv-result{display:flex;gap:21px;align-items:center}
+.sv-mix strong,.sv-result strong{display:block;font-size:1.14rem;letter-spacing:-.03em;line-height:1.35}
+.sv-mix small,.sv-result span,.sv-paper-meter span,.sv-history span{display:block;font-size:.86rem;color:var(--muted)}
+.sv-stack{position:relative;margin:0 6px 0 2px;transform:rotate(-13deg);width:39px;height:49px;
+    background:#8772ee;border-radius:8px;flex-shrink:0}
+.sv-stack b{position:absolute;inset:0;display:grid;place-items:center;transform:translate(7px,2px) rotate(23deg);
+    background:linear-gradient(130deg,#afffe7,#54c9c6);border:2px solid #c5ffec82;border-radius:8px;
+    box-shadow:0 4px 14px #11144440;font-size:1.42rem;color:#284064}
+.st-key-dailyPanel:hover .sv-stack b{transform:translate(9px,-1px) rotate(31deg)}
+.sv-stack b{transition:transform .2s ease}
+.sv-paper-meter>div,.sv-history{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sv-paper-meter>div:first-child{flex-wrap:wrap;font-size:1.14rem}
+.sv-paper-meter>div:last-child{margin-top:12px}
+.sv-paper-meter i{height:7px;flex:1;border-radius:8px;background:#9589e338}
+.sv-paper-meter i.saved{background:var(--sea)}
+.sv-paper-meter i.current{background:var(--iris);box-shadow:0 0 14px var(--iris)}
+.sv-history{border-bottom:1px solid var(--border);padding:.6rem 0;font-size:.95rem}
+.sv-history strong{flex:1}
+.sv-result strong{font-size:1.6rem}
+.sv-result .sv-ring b{width:78px;height:78px;font-size:1.2rem}
+@media(max-width:740px){
+    .stMain :is(.st-key-dailyPanel,.st-key-examBuilder,.sv-result,.sv-paper-meter){padding:1rem}
+    .sv-mix,.sv-result{gap:15px}.sv-mix strong{font-size:1rem}
+    .sv-result strong{font-size:1.2rem}
+    .sv-paper-meter>div:last-child{gap:4px}
+}
+
+.sv-subjects{padding:.75rem 1.2rem;box-shadow:var(--edge);background:var(--glass);border-radius:18px;border:1px solid var(--border)}
+.sv-subjects>div{display:grid;grid-template-columns:minmax(85px,30%) 1fr auto;align-items:center;gap:14px;padding:.55rem 0}
+.sv-subjects .sv-track{margin:0;height:9px}
+.sv-subjects strong{font-size:.94rem;overflow-wrap:anywhere}
+.sv-subjects span{font-size:.9rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.st-key-examBuilder [role=radiogroup] button[aria-checked=true]{background:var(--action);color:white}
+.st-key-examBuilder [role=radiogroup] button[aria-checked=true] p{color:white}
+[class*=st-key-edit_] button [data-has-shortcut]{justify-content:flex-start;width:100%;text-align:left}
