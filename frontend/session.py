@@ -34,15 +34,15 @@ def save():
         log.warning("Workspace save failed (%s)", type(error).__name__)
 
 
-def commit_import(candidate):
+def commit_import(candidate, *, open_deck=False):
     """Keep the live workspace intact until storage acknowledges the whole import."""
     if s.demo:
         if len(_workspace_download(candidate)) > MAX_FILE:
-            st.error("The demo backup would exceed 8 MB. Choose fewer lessons.")
+            st.error("The demo backup would exceed 8 MB. Choose fewer lessons or cards.")
             return
     else:
         if s.pending or s.conflict or not s.store:
-            st.warning("Your current workspace has not synced. Resolve this before importing.")
+            st.warning("Your current workspace has not synced. Resolve this before adding lessons.")
             return
         try:
             s.store.save(candidate)
@@ -55,14 +55,18 @@ def commit_import(candidate):
             return
         except Exception as error:
             log.warning("Import save failed (%s)", type(error).__name__)
-            st.error("Could not confirm the import. Refresh and check your library before retrying.")
+            st.error("Could not confirm the save. Refresh and check your library before retrying.")
             return
     count = len(candidate["lessons"]) - len(s.book["lessons"])
     for item in candidate["lessons"][:count]:
         # A restored lesson may have been deleted in this browser session.
-        for prefix in ("round_", "quiz_idx_"):
+        for prefix in ("round_", "quiz_idx_", "flip_"):
             s.pop(prefix + item["id"], None)
     s.book = candidate
+    if open_deck:
+        s.pop("deck_draft", None)
+        s.notice = "Deck saved to your library"
+        navigate("Cards", candidate["lessons"][0]["id"])
     s.notice = f"Added {count} lesson{'s' if count != 1 else ''} to your library"
     navigate("Library")
 
@@ -256,7 +260,9 @@ def sidebar():
         }
         with st.container(key="navigation"):
             for page, icon in pages.items():
-                active = s.page == page or (page == "Library" and s.page in ("Lesson", "Transfer"))
+                active = s.page == page or (
+                    page == "Library" and s.page in ("Lesson", "Transfer", "Builder", "Cards")
+                )
                 if st.button(
                     page,
                     key=f"go_{page}",

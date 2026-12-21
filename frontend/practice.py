@@ -109,6 +109,8 @@ def lesson():
         if st.button("Library", icon=":material/arrow_back:", type="tertiary"):
             navigate("Library")
         with st.container(horizontal=True, width="content", vertical_alignment="center"):
+            if item["material"]["quiz"] and st.button("Flip cards", icon=":material/style:"):
+                navigate("Cards", item["id"])
             if st.button(
                 "Remove favorite" if item["starred"] else "Favorite",
                 icon=":material/star:" if item["starred"] else ":material/star_border:",

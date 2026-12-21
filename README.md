@@ -1,12 +1,33 @@
 # StudyVerse
 
-**2.6 · Confidence tracking and targeted retries**
+**2.7 · Deck builder and flip cards**
 
 [Open StudyVerse](https://studyverse.streamlit.app/) · [Release checks](https://github.com/rudrasharma26/ai-study-assistant/actions/workflows/checks.yml) · [Deployment guide](docs/operations.md)
 
 StudyVerse turns a question, a PDF or a set of notes into a lesson and a practice plan. Quiz results guide what you revisit, exam dates guide when you study, and the mistake notebook keeps track of what you changed after a wrong answer.
 
 ![StudyVerse observatory at sunset](frontend/horizon.svg)
+
+## Build a deck in a minute
+
+1. [Open StudyVerse](https://studyverse.streamlit.app/) and choose **Explore the demo → Library → Build a deck**.
+2. Choose **Try a sample deck** to load five space terms. Move the preview slider to check each card and its answer, then select **Save deck · 5**.
+3. Select **Flip card** or press Space. Choose **Mark for practice** on the first answer and **Got it** on the rest.
+4. Select **Practice marked · 1** to take a test on that one card. You can also use **Flip marked again** for another ungraded pass.
+
+For your own deck, enter a name and paste two columns from a spreadsheet without the header row. You can also type one pair per line like this.
+
+```text
+Orbit | Path an object follows around another body
+Eclipse | Event when one body blocks light from another
+Nebula | Cloud of gas and dust in space
+Light-year | Distance light travels in a year
+```
+
+- **Swap front and back** changes the direction before saving. Use 1–30 distinct prompts and up to 700 characters per side. A tab takes precedence over a pipe.
+- **Written** uses the back as the reference answer. **Multiple choice** needs at least four pairs with distinct answers. The three alternatives come from your other answers. Preview them to check that only one fits.
+- **Flip cards** works in existing lessons with quiz questions too. Marks and unfinished drafts last in the current session. Restarting or shuffling resets marks. Flipping leaves grades, daily goals and review dates unchanged. Graded practice uses the normal scoring and review schedule.
+- A saved deck takes one library slot and works with Review, Planner, tests and study packs. The demo expires with the session. Download a private backup to keep it or sign in before creating a deck for cloud sync. Deck building and flipping use no AI calls.
 
 ## Try the confidence report
 
@@ -79,7 +100,7 @@ Open **Planner → Study days** to save your daily limit and weekly rest days. S
 | Focus timer | Choose a 5, 15, 25 or 45 minute session from the sidebar. The countdown runs in your tab. |
 | Quiz | Choose a round length under **Quiz settings**, shuffle the deck, retry misses or show all answers for revision. Each check updates the saved grade and review date. Round order is session-only. |
 | Appearance | Pick Aurora, Lagoon or Sunset in the sidebar. Adjust the sky glow or reduce motion. |
-| Library | Organize lessons by subject, search notes and conversations, mark favorites, export text or PDF. |
+| Library | Build flashcard decks, organize lessons by subject, search notes and conversations, mark favorites, export text or PDF. |
 | Practice | Combine subjects in a mock exam, flag answers, resume a saved test and export a correction sheet. |
 | Mistakes | Track repeat misses, write corrections, retry selected questions and revisit recovered answers. |
 | Review | Practice missed questions, write your own flashcards and rate recall. |
@@ -116,6 +137,7 @@ Tests use simulated identities, HTTP transports and model replies. They exercise
 
 The Streamlit interface delegates scheduling, grading and persistence to separate Python modules. The notebook and planner use the same lesson IDs and question indices as Practice, so a retry updates the original question.
 
+- [Deck builder](backend/decks.py) checks pasted pairs and builds regular lessons with stable answer keys. The [card player](frontend/cards.py) passes marked question references to the existing practice engine.
 - [Confidence reporting](backend/confidence.py) groups the latest graded questions or a completed test by rating. It reuses question references to build practice sets without copying submitted answers.
 - [Study packs](backend/transfer.py) validate versioned JSON, export only selected material fields and build a separate workspace for a single save. A failed save leaves the current library in place.
 - [Mistake notebook](backend/notebook.py) derives open and recovered entries from grades and compact per-question history. It stores no extra copy of submitted answers. Corrections stay out of model prompts.

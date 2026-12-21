@@ -30,12 +30,18 @@ After sync resumes, use **Library → Study packs → Import lessons** to previe
 ## Release checklist
 
 1. Run lint, formatting checks and tests from a clean checkout. Public-repository CI repeats the checks. Private-repository runs are disabled to avoid introducing hosted runner charges.
-2. Check the release number under **About** in the Streamlit menu. For 2.6 follow the [confidence walkthrough](../README.md#try-the-confidence-report). Verify that the retry moves the question from confident misses to correct guesses. In a fresh demo, follow the [study pack walkthrough](../README.md#try-a-study-pack) in the demo. Add all three lessons and verify that a second preview skips them. Follow the [notebook walkthrough](../README.md#try-the-notebook-in-a-minute) and verify that the correction remains visible after recovery. Open **Planner** and check the seven daily totals. Change the daily limit, set a rest day, and start a scheduled test. Verify that a Daily Mix can be paused, resumed and submitted. After deploying, test signed-out access and the demo. Check a quiz, notes, a review and a calendar download.
+2. Check the release number under **About** in the Streamlit menu. For 2.7 follow the [deck walkthrough](../README.md#build-a-deck-in-a-minute) in a new demo. Verify that flipping cards leaves the daily goal unchanged, then submit the marked test. Follow the [confidence walkthrough](../README.md#try-the-confidence-report). Verify that the retry moves the question from confident misses to correct guesses. In a fresh demo, follow the [study pack walkthrough](../README.md#try-a-study-pack) in the demo. Add all three lessons and verify that a second preview skips them. Follow the [notebook walkthrough](../README.md#try-the-notebook-in-a-minute) and verify that the correction remains visible after recovery. Open **Planner** and check the seven daily totals. Change the daily limit, set a rest day, and start a scheduled test. Verify that a Daily Mix can be paused, resumed and submitted. After deploying, test signed-out access and the demo. Check a quiz, notes, a review and a calendar download.
 3. In a fresh browser, verify that Google sign-in points to the production callback. Test a complete sign-in with a dedicated test account and confirm that a saved note reopens after a new session.
 4. If free models are unavailable, use a starter lesson or local practice. Check the provider status and key permissions before retrying. Keep price ceilings in place.
 5. If a release must be rolled back, revert its commit on main and redeploy. The previous app reads its original records. It will not display the new encrypted rows. The previous release also had different inference pricing and logging behavior, so review those before bringing it back.
 
 The optional planner settings store a daily limit and weekly rest days alongside existing workspace data. Schedules are recalculated on demand. An encrypted workspace can hold one unfinished test with saved responses, the last completed correction sheet and up to 12 score summaries. No schema migration is required. Deleting a lesson removes its unfinished questions and clears a last correction sheet that includes it. Aggregate scores remain. The downloadable correction sheet contains plain text answers. Keep it private.
+
+## Deck builder
+
+Version 2.7 stores a deck as a regular lesson with a quiz. There is no database migration or model dependency. The server parses pasted text. A confirmed save includes both sides and all generated choices. Those fields also appear in shared study packs. Keep personal or sensitive details out of shared decks.
+
+Drafts and ungraded marks are session-only. Graded tests use the existing saved-test slot. If a save is unconfirmed, keep a copy of the source pairs before refreshing and check the library before retrying. Earlier app versions can read saved decks as lessons.
 
 ## Confidence ratings
 

@@ -6,7 +6,7 @@ from html import escape
 import streamlit as st
 
 from backend import ai_handler as ai
-from backend import examples, exams, planner, prompts, reading, sources
+from backend import decks, examples, exams, planner, prompts, reading, sources
 from backend import learning as L
 from frontend.session import navigate, s, save, start_paper
 from frontend.styles import SCENE, hero, label, metrics
@@ -45,7 +45,8 @@ def open_row(item, prefix):
             icon_position="right",
             width="stretch",
         ):
-            navigate("Lesson", item["id"])
+            is_deck = item["mode"] == decks.MODE and item["material"]["quiz"]
+            navigate("Cards" if is_deck else "Lesson", item["id"])
 
 
 def _prefill(topic):
@@ -238,7 +239,7 @@ def desk():
         hero(
             "Demo · Changes stay in this tab",
             "What will you learn today?",
-            "Choose a lesson below, then try a quiz or review a card.",
+            "Open a lesson to try a quiz, or build your own flashcards in Library.",
         )
     else:
         question = "What are you curious about?" if not lessons else f"Welcome back, {name}!"
@@ -308,6 +309,8 @@ def library():
             label_visibility="collapsed",
         )
         stars = st.toggle("Favorites only")
+        if st.button("Build a deck", icon=":material/add_card:", type="primary"):
+            navigate("Builder")
         if st.button("Study packs", icon=":material/inventory_2:"):
             navigate("Transfer")
     items = [

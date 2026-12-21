@@ -522,3 +522,117 @@ def test_concurrent_update_blocks_pack_import(monkeypatch):
     assert not any(b.label == "Add 3 lessons to library" for b in app.button)
     assert any(x.label == "Download workspace" for x in app.get("download_button"))
     store.save.assert_called_once()
+
+
+def test_builder_sample_and_marked_practice():
+    app = start()
+    for action in ["Explore the demo", "Library", "Build a deck", "Try a sample deck"]:
+        click(app, action)
+    assert app.segmented_control(key="deck_format").value == "Multiple choice"
+    click(app, "Save deck · 5")
+    book = app.session_state["book"]
+    item = book["lessons"][0]
+    assert item["title"] == "Space vocabulary" and "deck_draft" not in app.session_state
+    for n in range(5):
+        click(app, "Flip card")
+        click(app, "Mark for practice" if n in (0, 3) else "Got it")
+    assert not book["activity"] and not item["cards"] and not item["results"]
+    click(app, "Practice marked · 2")
+    assert [card["index"] for card in book["paper"]["cards"]] == [0, 3]
+    click(app, "Library")
+    click(app, "Open")
+    assert not any(b.label.startswith("Practice marked") for b in app.button)
+    click(app, "Resume test")
+    for n in (0, 3):
+        app.radio[0].set_value(item["material"]["quiz"][n]["answer"])
+        click(app, "Save and continue")
+    click(app, "Submit test")
+    assert item["results"] == {"0": "correct", "3": "correct"}
+    click(app, "Library")
+    click(app, "Build a deck")
+    assert not app.text_area(key="deck_pairs").value
+
+
+def test_pasted_deck_draft_and_reverse():
+    app = start()
+    for action in ["Explore the demo", "Library", "Build a deck"]:
+        click(app, action)
+    app.text_input(key="deck_name").input("Greetings").run()
+    app.text_area(key="deck_pairs").input("hola | ").run()
+    assert "Line 1" in app.warning[0].value
+    assert not any(b.label.startswith("Save deck") for b in app.button)
+    app.text_area(key="deck_pairs").input("hola\thello").run()
+    app.toggle(key="deck_swap").set_value(True).run()
+    click(app, "Back to library")
+    click(app, "Build a deck")
+    assert app.text_area(key="deck_pairs").value == "hola\thello"
+    assert app.toggle(key="deck_swap").value
+    click(app, "Save deck · 1")
+    q = app.session_state["book"]["lessons"][0]["material"]["quiz"][0]
+    assert q == {"question": "hello", "answer": "hola", "type": "short"}
+    for action in [
+        "Flip card",
+        "Mark for practice",
+        "Flip marked again",
+        "Flip card",
+        "Got it",
+        "Take quiz",
+    ]:
+        click(app, action)
+    assert app.segmented_control[0].value == "Quiz"
+
+
+def test_flip_existing_lesson_can_resume_and_shuffle():
+    app = start()
+    for action in [
+        "Explore the demo",
+        "Open",
+        "Flip cards",
+        "Flip card",
+        "Mark for practice",
+        "Open lesson",
+        "Flip cards",
+    ]:
+        click(app, action)
+    key = "flip_" + app.session_state["current"]
+    assert app.session_state[key]["marked"] == [0] and app.session_state[key]["step"] == 1
+    expected = list(range(len(examples.material("Binary search")["quiz"])))
+    click(app, "Shuffle deck")
+    assert sorted(app.session_state[key]["order"]) == expected
+    assert not app.session_state[key]["marked"]
+    click(app, "Restart deck")
+    assert app.session_state[key]["order"] == expected
+    assert not app.session_state["book"]["activity"]
+
+
+def test_deck_save_failure_retains_draft(monkeypatch):
+    store = Mock()
+    book = learning.workspace()
+    learning.visit(book, learning.today())
+    store.load.return_value = book
+    monkeypatch.setattr(st, "user", User(email="decks@example.invalid"))
+    monkeypatch.setattr(session, "_connect", lambda *_: store)
+    app = start()
+    for action in ["Library", "Build a deck", "Try a sample deck"]:
+        click(app, action)
+    store.save.side_effect = [OSError("PRIVATE"), None]
+    click(app, "Save deck · 5")
+    assert not app.session_state["book"]["lessons"] and "PRIVATE" not in app.error[0].value
+    assert app.session_state["deck_draft"]["deck_name"] == "Space vocabulary"
+    click(app, "Save deck · 5")
+    assert len(app.session_state["book"]["lessons"]) == 1
+
+
+def test_full_deck_can_practice_last_batch():
+    app = start()
+    for action in ["Explore the demo", "Library", "Build a deck"]:
+        click(app, action)
+    app.text_input(key="deck_name").input("Terms")
+    app.text_area(key="deck_pairs").input("\n".join(f"word {i}|meaning {i}" for i in range(30))).run()
+    click(app, "Save deck · 30")
+    state = app.session_state["flip_" + app.session_state["current"]]
+    state.update(step=30, marked=list(range(30)))
+    app.run()
+    next(box for box in app.selectbox if box.label == "Practice batch").select(20).run()
+    click(app, "Practice marked · 10")
+    assert [c["index"] for c in app.session_state["book"]["paper"]["cards"]] == list(range(20, 30))
