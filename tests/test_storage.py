@@ -152,3 +152,52 @@ def test_notebook_annotations_survive_another_session(database):
     entry = notebook.entries(restored)[0]
     assert restored["lessons"][0]["confidence"] == {"0": "Sure"}
     assert entry.recovered and entry.note == "private correction" and entry.reason == "Concept gap"
+
+
+def test_first_insert_race(database):
+    db, _ = database
+    first, second = [WorkspaceStore(db, "race@example.invalid", "test") for _ in range(2)]
+    a, b = first.load(), second.load()
+    a["streak"] = 2
+    first.save(a)
+    with pytest.raises(Conflict):
+        second.save(b)
+    assert second.load() == a
+
+
+def test_note_reopens_in_fresh_ui_session(database, monkeypatch):
+    import streamlit as st
+    from streamlit.testing.v1 import AppTest
+
+    from frontend import session
+
+    class Student(dict):
+        is_logged_in = True
+
+    db, rows = database
+    email = "student@example.invalid"
+
+    def connect(owner):
+        assert owner == email
+        return WorkspaceStore(db, owner, "test")
+
+    store = connect(email)
+    book = store.load()
+    learning.add_lesson(
+        book, "Search", "Inbox", "Learn Mode", "Beginner", examples.material("Binary search")
+    )
+    store.save(book)
+    monkeypatch.setattr(st, "user", Student(email=email))
+    monkeypatch.setattr(session, "_connect", connect)
+    for fresh in (False, True):
+        app = AppTest.from_file("../app.py", default_timeout=25).run()
+        next(b for b in app.button if b.label == "Open").click().run()
+        app.segmented_control(key="lesson_tab").select("Notes").run()
+        assert not app.exception
+        if fresh:
+            assert app.text_area[0].value == "My saved explanation"
+        else:
+            app.text_area[0].input("My saved explanation")
+            next(b for b in app.button if b.label == "Save notes").click().run()
+            assert not app.exception and not app.session_state["pending"]
+            assert "My saved explanation" not in str(rows)

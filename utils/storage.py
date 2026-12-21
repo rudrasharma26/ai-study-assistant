@@ -12,6 +12,7 @@ from uuid import uuid4
 from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+from postgrest.exceptions import APIError
 
 from backend.learning import workspace
 
@@ -101,7 +102,13 @@ class WorkspaceStore:
             )
         else:
             query = table.update(payload).eq("user_id", self.row).eq("username", self.revision)
-        rows = query.execute().data
+        try:
+            rows = query.execute().data
+        except APIError as error:
+            # Two new tabs can both read an empty account before its first insert.
+            if self.revision is None and error.code == "23505":
+                raise Conflict("Another session created this workspace") from error
+            raise
         if not rows or rows[0].get("username") != revision:
             raise Conflict("Another session saved changes")
         self.revision = revision

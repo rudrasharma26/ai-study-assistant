@@ -1,12 +1,33 @@
 # StudyVerse
 
-**2.7 · Deck builder and flip cards**
+**2.9 · Printable exams, reading controls and workspace recovery**
 
 [Open StudyVerse](https://studyverse.streamlit.app/) · [Release checks](https://github.com/rudrasharma26/ai-study-assistant/actions/workflows/checks.yml) · [Deployment guide](docs/operations.md)
 
 StudyVerse turns a question, a PDF or a set of notes into a lesson and a practice plan. Quiz results guide what you revisit, exam dates guide when you study, and the mistake notebook keeps track of what you changed after a wrong answer.
 
 ![StudyVerse observatory at sunset](frontend/horizon.svg)
+
+## Print a practice exam
+
+This release combines the 2.8 paper builder and the 2.9 accessibility and recovery updates. Both work without model credits.
+
+1. Choose **Explore the demo → Practice → Printable exam**. Finish any active test first.
+2. Use the first five questions or choose up to 20 in print order. Filter by subject, question type or missed and partial answers. Shuffle if you want a different order.
+3. Choose A4 or Letter, set the writing space and select **Prepare paper**.
+4. Check the preview. Download **Worksheet** and **Answer key** separately. Each new set has a matching code on both files.
+
+Printing leaves scores, goals and review dates unchanged. PDF works for shorter sets with supported characters. For longer papers or other scripts, open the printable HTML file in a browser and print or save as PDF. Review the questions for accuracy and personal details before sharing. The files omit private note fields and previous responses.
+
+## Adjust the reading experience
+
+Open **Appearance** in the sidebar to enlarge study text, increase contrast or reduce motion for this session. Keyboard focus has a two-tone outline. The lesson tabs and paper controls wrap on narrow screens.
+
+## If sync pauses
+
+Keep the tab open. Download your workspace and copy any unfinished edits separately. **Compare cloud copy** lists lessons unique to each copy and those that differ. Confirm only after saving what you need. **Load cloud copy** replaces the current tab after a second check. If either copy changed, compare again.
+
+To recover missing lessons from your download, use **Library → Study packs → Import lessons**. Existing lesson edits, settings and test drafts require separate attention. See the [recovery guide](docs/operations.md#storage-and-recovery).
 
 ## Build a deck in a minute
 
@@ -108,14 +129,9 @@ Open **Planner → Study days** to save your daily limit and weekly rest days. S
 | Progress | Check weekly activity, compare confidence with accuracy and retry specific questions. Change the daily practice goal in Account. |
 | Compare | Generate a side-by-side explanation, decision guide and export. |
 
-## Roadmap toward a wider beta
+## Wider beta
 
-| Proposed release | Goal | Ready when |
-| --- | --- | --- |
-| 2.8 | Printable practice papers | Students can choose questions from their library, print a clean worksheet and check a separate answer key without changing scores. |
-| 2.9 | Accessibility and reliability | The main study workflows pass keyboard and small-screen checks. Recovery drills cover failed saves, simultaneous tabs and restoring backups. A fresh signed-in session can reopen saved work. |
-
-These are proposed milestones. A wider beta should also include feedback from students using their own course materials.
+The automated checks include printable file contents, concurrent saves, backup imports and a fresh-session note read using a simulated account and an in-memory database transport. Before inviting a wider group, verify real Google sign-in and persistence with a dedicated test account, then gather feedback from students using their own materials.
 
 ## Local development
 
@@ -146,6 +162,8 @@ Tests use simulated identities, HTTP transports and model replies. They exercise
 
 The Streamlit interface delegates scheduling, grading and persistence to separate Python modules. The notebook and planner use the same lesson IDs and question indices as Practice, so a retry updates the original question.
 
+- [Printable exams](backend/worksheets.py) render a single ordered selection into separate question and solution files. The [paper builder](frontend/printing.py) keeps downloads in the active session.
+- [Recovery comparison](backend/recovery.py) compares lessons by ID. Switching copies requires a fresh read and an unchanged preview.
 - [Deck builder](backend/decks.py) checks pasted pairs and builds regular lessons with stable answer keys. The [card player](frontend/cards.py) passes marked question references to the existing practice engine.
 - [Confidence reporting](backend/confidence.py) groups the latest graded questions or a completed test by rating. It reuses question references to build practice sets without copying submitted answers.
 - [Study packs](backend/transfer.py) validate versioned JSON, export only selected material fields and build a separate workspace for a single save. A failed save leaves the current library in place.
@@ -162,6 +180,6 @@ The Streamlit interface delegates scheduling, grading and persistence to separat
 
 The hosted app is designed for individual study. Each workspace holds up to 20 subjects, 40 lessons and 12 exchanges per lesson, with a 4 MB encrypted snapshot ceiling. Each save writes a complete snapshot. Workspace and notebook downloads contain private text. Keep them out of public repositories. An institutional deployment would benefit from separate relational records and a review of access policies, retention, key rotation and provider terms.
 
-AI answers and citations can be wrong. Local written-answer scores estimate similarity. Verify important material against your course sources. Text export preserves Unicode. PDF uses Latin-1 fonts.
+AI answers and citations can be wrong. Local written-answer scores estimate similarity. Verify important material against your course sources. Text export preserves Unicode. Lesson PDFs use Latin-1 fonts. Printable exams offer HTML for full Unicode text.
 
 Built by [Rudra Sharma](https://github.com/rudrasharma26).

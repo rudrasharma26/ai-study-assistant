@@ -39,6 +39,8 @@ def _builder():
         if st.button("Go to desk"):
             navigate("Desk")
         return
+    if st.button("Printable exam", icon=":material/print:", width="stretch"):
+        navigate("Print")
     mix = exams.daily(s.book, L.today())
     if mix:
         with st.container(

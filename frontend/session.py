@@ -8,7 +8,7 @@ from datetime import date, timedelta
 import streamlit as st
 from supabase import create_client
 
-from backend import exams
+from backend import exams, recovery
 from backend import learning as L
 from backend.transfer import MAX_FILE
 from frontend.focus import timer
@@ -22,6 +22,8 @@ s = st.session_state
 def save():
     if s.demo:
         return
+    s.pop("cloud_preview", None)
+    s.pop("confirm_replace", None)
     s.pending = True
     if not s.store or s.get("conflict"):
         return
@@ -79,6 +81,8 @@ def changed(message=""):
 
 
 def navigate(page, lesson_id=None):
+    if page != "Print":
+        s.pop("print_set", None)
     s.page = page
     if lesson_id:
         s.current = lesson_id
@@ -211,11 +215,82 @@ def initialize():
         save()
 
 
+def _cloud_copy():
+    try:
+        store = _connect(s.owner)
+        cloud = store.load()
+        if store.revision is None:
+            st.warning(
+                "The saved account record could not be found. Keep this tab open and download your work."
+            )
+            return None
+        return store, cloud, recovery.compare(s.book, cloud, store.revision)
+    except Exception as error:
+        log.warning("Recovery read failed (%s)", type(error).__name__)
+        st.warning("Could not check the cloud copy. This tab is unchanged. Try again later.")
+        return None
+
+
+def _recovery_panel():
+    if st.button("Compare cloud copy", icon=":material/compare_arrows:"):
+        s.pop("cloud_preview", None)
+        s.pop("confirm_replace", None)
+        if result := _cloud_copy():
+            s.cloud_preview = result[2]
+    preview = s.get("cloud_preview")
+    if not preview:
+        return
+    with st.container(key="syncReview", border=True):
+        st.subheader("Before you switch copies", anchor=False)
+        st.caption("Comparison at last check. The cloud copy will be checked again before switching.")
+        for title, names in [
+            ("Only in this tab", preview.local_only),
+            ("Only in the cloud", preview.cloud_only),
+            ("Different in both", preview.changed),
+        ]:
+            st.write(f"**{title} · {len(names)}**")
+            if names:
+                st.text(" · ".join(names))
+        if preview.workspace_changed:
+            st.caption("Other workspace data differs, such as activity, settings or saved tests.")
+        st.warning(
+            "Switching replaces this tab, including unsynced edits and drafts. Save your work first. A backup can restore missing lessons only. Copy edits to existing lessons separately."
+        )
+        confirmed = st.checkbox("I have saved what I need from this tab", key="confirm_replace")
+        if (
+            st.button("Load cloud copy", disabled=not confirmed, icon=":material/cloud_download:")
+            and confirmed
+        ):
+            result = _cloud_copy()
+            if not result:
+                return
+            store, cloud, latest = result
+            if latest != preview:
+                s.pop("cloud_preview", None)
+                st.warning("A copy changed. Compare again before switching.")
+                return
+            owner, name = s.owner, s.name
+            reset()
+            s.update(
+                owner=owner,
+                name=name,
+                demo=False,
+                book=cloud,
+                store=store,
+                pending=False,
+                conflict=False,
+                page="Library",
+                subject="Inbox",
+                notice="Cloud copy loaded. Use Study packs to restore missing lessons.",
+            )
+            st.rerun()
+
+
 def sync_status():
     if s.pending:
         if s.conflict:
             st.warning(
-                "A newer copy exists. Download your changes before refreshing this tab. Sync paused."
+                "Another tab saved changes. Sync paused to protect both copies. Download your work before switching."
             )
         elif not s.store:
             st.warning("Temporary workspace. Download your work before leaving.")
@@ -224,6 +299,8 @@ def sync_status():
             if st.button("Retry sync"):
                 changed()
         download()
+        if not s.demo:
+            _recovery_panel()
     if s.pop("goal_reached", False):
         st.toast("Daily goal complete! You've earned a break.", icon=":material/emoji_events:")
     if notice := s.pop("notice", ""):
@@ -260,8 +337,10 @@ def sidebar():
         }
         with st.container(key="navigation"):
             for page, icon in pages.items():
-                active = s.page == page or (
-                    page == "Library" and s.page in ("Lesson", "Transfer", "Builder", "Cards")
+                active = (
+                    s.page == page
+                    or (s.page == "Print" and page == "Practice")
+                    or (page == "Library" and s.page in ("Lesson", "Transfer", "Builder", "Cards"))
                 )
                 if st.button(
                     page,

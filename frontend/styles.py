@@ -40,6 +40,8 @@ def atmosphere():
     with st.expander("Appearance", icon=":material/palette:"):
         st.selectbox("Sky", list(SKIES), key="sky")
         st.slider("Sky glow", 0, 100, 72, step=4, key="glow")
+        st.toggle("Larger study text", key="large_text")
+        st.toggle("Higher contrast", key="contrast")
         st.toggle("Reduce motion", key="still")
         st.caption("These preferences apply to this session.")
 
@@ -107,7 +109,30 @@ def inject():
     reduced = (
         ".stApp *{animation:none!important;transition:none!important}" if state.get("still") else ""
     )
-    st.html(f"<style>{CSS}{variables}{reduced}</style>")
+    large = (
+        """.stMain :is(.st-key-reader,.st-key-testCard) [data-testid=stMarkdownContainer] :is(p,li,td,th),
+.stMain .sv-print-preview :is(strong,li), .stMain .sv-flip li {
+    font-size:1.25rem!important;line-height:1.75;overflow-wrap:anywhere}
+.stMain .st-key-reader .st-key-readingBody{max-width:65ch}
+.stMain .st-key-testCard h3{font-size:1.8rem}
+"""
+        if state.get("large_text")
+        else ""
+    )
+    contrast = (
+        """.stApp{--muted:currentColor;--border:currentColor;--glass:transparent;--soft:transparent}
+.stApp :is(.sv-label,.sv-step span,.sv-stats span,.sv-goal small,.st-key-reader strong,[data-testid=stCaptionContainer] p){color:inherit!important}
+.stMain :is(button[kind=primary],button[kind=primaryFormSubmit],button[role=radio][aria-checked=true]){background:#49319a!important;color:white!important}
+.stMain button[role=radio][aria-checked=true] p{color:white!important}
+.stApp :is(button[kind=secondary],button[kind=secondaryFormSubmit]){border-color:currentColor}
+.stApp .sv-hero:after{background:#100e33de}
+.stApp .sv-hero .sv-label{color:white!important}
+.stApp [data-testid=stMain]{background:var(--background-color)}
+"""
+        if state.get("contrast")
+        else ""
+    )
+    st.html(f"<style>{CSS}{variables}{reduced}{large}{contrast}</style>")
 
 
 def milestones(book, week):

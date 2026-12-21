@@ -539,3 +539,45 @@
     .sv-flip li{font-size:.88rem}
     .st-key-cardActions button{padding-inline:.6rem}
 }
+
+/* Paper builder and print preview */
+.sv-print-header .sv-sheets{position:absolute;right:12%;top:50%;transform:translateY(-50%);width:92px;height:114px}
+.sv-sheets i{position:absolute;inset:0;background:#d2c5ff;transform:rotate(-14deg);box-shadow:0 10px 30px #12113f40;border-radius:10px}
+.sv-sheets i+i{background:linear-gradient(135deg,#fff,#dbfff5);transform:rotate(12deg) translateX(13px)}
+.sv-sheets i+i:before,.sv-sheets i+i:after{content:"";position:absolute;left:16%;top:16%;width:46%;height:8px;background:#684ad2;border-radius:4px}
+.sv-sheets i+i:after{top:36%;width:68%;height:5px;background:#9285ca;box-shadow:0 13px #c3b7ee,0 26px #9285ca,0 39px #c3b7ee}
+.stMain .st-key-printEditor,.sv-print-ticket{padding:clamp(1rem,2vw,1.7rem);border-radius:22px;border:1px solid var(--border);
+    background:linear-gradient(135deg,var(--glass),var(--soft));box-shadow:var(--edge)}
+.sv-print-ticket{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;justify-content:space-between;
+    background:linear-gradient(115deg,#23deb822,var(--soft));border:1px dashed #7fcabe77}
+.sv-print-ticket small{display:block;text-transform:uppercase;letter-spacing:.12em;font-size:.78rem;font-weight:700}
+.sv-print-ticket strong{font-size:1.65rem;font-variant-numeric:tabular-nums;letter-spacing:.06em}
+.sv-print-preview>div{display:grid;grid-template-columns:2rem 1fr;gap:.8rem;padding:1.1rem 0;border-bottom:1px solid var(--border)}
+.sv-print-preview strong,.sv-print-preview li{white-space:pre-wrap;overflow-wrap:anywhere}
+.sv-print-preview span{display:block;color:var(--muted);font-size:.9rem}
+.sv-print-preview b{color:color-mix(in srgb,currentColor 55%,var(--iris))}
+.sv-print-preview ul{list-style:none;margin:.6rem 0 0;padding:0}
+.st-key-printEditor button[aria-checked=true]{background:var(--action);color:white}
+.st-key-printEditor button[aria-checked=true] p{color:inherit}
+.st-key-printEditor [data-baseweb=tag]{max-width:100%}
+.st-key-printEditor [data-baseweb=tag] span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.st-key-syncReview{overflow-wrap:anywhere}
+/* Two-tone focus rings remain visible against both light and dark controls. */
+.stApp :is(button,a,input,textarea,summary,[tabindex]):focus-visible,
+.stApp label:has(input:focus-visible){
+    outline:3px solid #fff!important;outline-offset:2px;box-shadow:0 0 0 7px #4633b6!important;scroll-margin:5rem}
+.stApp :is(button,[role=radio],[role=combobox],summary){scroll-margin-top:5rem}
+.stMain :is(.sv-lesson,.sv-copy,.st-key-testCard,.sv-print-ticket){overflow-wrap:anywhere}
+@media(max-width:740px){
+    .sv-print-header .sv-sheets{right:7%;transform:translateY(-50%) scale(.65)}
+    .stMain :is(.stButton,.stDownloadButton,.stFormSubmitButton,.st-key-lesson_tab,.st-key-questionIndex,.st-key-printEditor) button{min-height:44px!important}
+    .stMain :is(.st-key-examBuilder,.st-key-printEditor) [role=radiogroup]{display:flex;flex-wrap:wrap;gap:5px}
+    .stMain :is(.st-key-examBuilder,.st-key-printEditor) button[role=radio]{border-radius:10px!important;margin:0!important;padding-inline:.55rem}
+    .stMain :is(.stTextInput,.stTextArea) :is(input,textarea){font-size:16px}
+    .stMain .st-key-commands button{padding-inline:.45rem}
+    .stMain .st-key-lesson_tab [role=radiogroup]{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .stMain .st-key-lesson_tab button[role=radio] p{font-size:.9rem}
+    .stMain .sv-stats{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .stMain .sv-stats:has(>div:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){.stApp *,.stApp *:before,.stApp *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

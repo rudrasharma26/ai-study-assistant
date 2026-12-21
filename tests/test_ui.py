@@ -636,3 +636,92 @@ def test_full_deck_can_practice_last_batch():
     next(box for box in app.selectbox if box.label == "Practice batch").select(20).run()
     click(app, "Practice marked · 10")
     assert [c["index"] for c in app.session_state["book"]["paper"]["cards"]] == list(range(20, 30))
+
+
+def test_print_in_demo():
+    from copy import deepcopy
+
+    a = start()
+    for page in ("Explore the demo", "Practice", "Printable exam"):
+        click(a, page)
+    before = deepcopy(a.session_state["book"])
+    for key in ("large_text", "contrast", "still"):
+        a.toggle(key=key).set_value(True).run()
+        assert not a.exception
+    click(a, "Prepare paper")
+    paper = a.session_state["print_set"]["paper"]
+    assert len(paper.items) == 5
+    for fmt in ("PDF", "HTML"):
+        if fmt == "HTML":
+            next(w for w in a.segmented_control if w.label == "Download format").select(fmt).run()
+        assert a.session_state["print_set"]["paper"] == paper
+        assert {b.label for b in a.get("download_button")} >= {
+            f"Worksheet · {fmt}",
+            f"Answer key · {fmt}",
+        }
+    next(w for w in a.segmented_control if w.label == "Include").select("Written").run()
+    assert "print_set" not in a.session_state
+    click(a, "Prepare paper")
+    assert all(not q.options for q in a.session_state["print_set"]["paper"].items)
+    click(a, "Back to practice")
+    assert "print_set" not in a.session_state and a.session_state["book"] == before
+
+
+def test_recovery_refuses_stale_comparison(monkeypatch):
+    from copy import deepcopy
+
+    from utils.storage import Conflict
+
+    local = Mock(revision="first")
+    book = learning.workspace()
+    learning.visit(book, learning.today())
+    item = learning.add_lesson(
+        book, "Search", "Inbox", "Learn Mode", "Beginner", examples.material("Binary search")
+    )
+    cloud = Mock(revision="second")
+    cloud.load.return_value = deepcopy(book)
+    local.load.return_value = book
+    local.save.side_effect = Conflict()
+    monkeypatch.setattr(st, "user", User(email="student@example.invalid"))
+    monkeypatch.setattr(session, "_connect", lambda *_: local)
+    a = start()
+    click(a, "Open")
+    click(a, "Favorite")
+    assert a.session_state["conflict"] and item["starred"]
+    monkeypatch.setattr(session, "_connect", lambda *_: cloud)
+    cloud.load.side_effect = OSError()
+    click(a, "Compare cloud copy")
+    assert "cloud_preview" not in a.session_state
+    cloud.load.side_effect = None
+    cloud.revision = None
+    click(a, "Compare cloud copy")
+    assert "cloud_preview" not in a.session_state and a.session_state["pending"]
+    cloud.revision = "second"
+    click(a, "Compare cloud copy")
+    assert a.session_state["cloud_preview"].changed == ("Search",)
+    assert next(b for b in a.button if b.label == "Load cloud copy").disabled
+    a.checkbox(key="confirm_replace").check().run()
+    cloud.revision = "third"
+    cloud.load.return_value["lessons"][0]["notes"] = "Latest note"
+    click(a, "Load cloud copy")
+    assert "cloud_preview" not in a.session_state and a.session_state["pending"]
+    assert a.session_state["book"]["lessons"][0]["starred"]
+    click(a, "Compare cloud copy")
+    assert not a.checkbox(key="confirm_replace").value
+    a.checkbox(key="confirm_replace").check().run()
+    click(a, "Load cloud copy")
+    assert a.session_state["page"] == "Library" and not a.session_state["pending"]
+    assert a.session_state["book"]["lessons"][0]["notes"] == "Latest note"
+    cloud.save.assert_not_called()
+
+
+def test_unicode_worksheet_fallback():
+    a = start()
+    click(a, "Explore the demo")
+    a.session_state["book"]["lessons"][0]["material"]["quiz"][0]["question"] = "What is λ?"
+    for page in ("Practice", "Printable exam", "Prepare paper"):
+        click(a, page)
+    assert list(a.session_state["print_set"]["files"]) == ["HTML"]
+    assert {b.label for b in a.get("download_button")} >= {"Worksheet · HTML", "Answer key · HTML"}
+    next(w for w in a.toggle if w.label == "Missed or partial answers only").set_value(True).run()
+    assert not a.exception and "print_set" not in a.session_state
