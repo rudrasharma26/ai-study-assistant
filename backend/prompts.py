@@ -168,7 +168,11 @@ headers (do not rename, reorder, merge, or skip any of them):
 
 ### {SECTION_EXPLANATION}
 A clear explanation of the topic, following the difficulty and study mode
-instructions above.
+instructions above. Start with a short intuition, then guide the student
+through 2 to 4 short parts. Give each part a descriptive bold title on
+its own line, like **Why the sky looks blue**. Use one idea per paragraph.
+Include a worked example and point out a common mistake. Keep the parts
+brief in Revision and Exam modes.
 
 ### {SECTION_SUMMARY}
 Concise revision notes, written as short paragraphs or bullet points.

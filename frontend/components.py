@@ -1,14 +1,15 @@
 """Study desk, library, and comparison views."""
 
 import re
+from html import escape
 
 import streamlit as st
 
 from backend import ai_handler as ai
-from backend import examples, prompts, sources
+from backend import examples, prompts, reading, sources
 from backend import learning as L
 from frontend.session import navigate, s, save
-from frontend.styles import hero, label, metrics
+from frontend.styles import SCENE, hero, label, metrics
 from utils import export
 
 
@@ -18,14 +19,24 @@ def safe(text):
 
 
 def open_row(item, prefix):
-    with st.container(border=True):
+    with st.container(key="shelf_" + item["id"]):
         a, b = st.columns([4, 1], vertical_alignment="center")
+        correct, count = L.score(item)
+        total = len(item["material"]["quiz"])
+        score = f"{correct}/{count} correct" if count else f"{total} questions"
+        read = len(item.get("read", []))
+        detail = item["created"]
+        if read:
+            total_parts = len(reading.chapters(item["material"]["explanation"]))
+            detail = "Reading complete" if read == total_parts else f"{read}/{total_parts} sections read"
+        mark = "★ " if item["starred"] else ""
+        hue = sum(map(ord, item["subject"])) % 180 - 90
         with a:
-            title = ("★ " if item["starred"] else "") + item["title"]
-            st.subheader(safe(title), anchor=False)
-            correct, count = L.score(item)
-            score = f" · {correct}/{count} correct" if count else ""
-            st.caption(safe(f"{item['subject']} · {item['mode']} · {item['created']}{score}"))
+            st.html(f"""<div class="sv-lesson">
+            <img style="filter:hue-rotate({hue}deg)" src="{SCENE}" alt="">
+            <div><div class="sv-label">{escape(item["subject"])}</div>
+            <strong>{mark}{escape(item["title"])}</strong>
+            <small>{escape(item["level"])} · {score} · {detail}</small></div></div>""")
         if b.button(
             "Open",
             key=prefix + item["id"],
@@ -92,10 +103,10 @@ def _make(title, mode, level, upload, local):
 
 
 def _composer():
-    with st.container(border=True):
+    with st.container(key="topicComposer"):
         label("New lesson · " + s.subject)
         if not s.demo:
-            with st.expander("Speak a topic", icon=":material/mic:"):
+            with st.popover("Speak a topic", icon=":material/mic:"):
                 audio = st.audio_input("Record up to 25 seconds")
                 if st.button("Transcribe with free AI", disabled=audio is None):
                     with st.spinner("Checking for a free audio model…"):
@@ -153,25 +164,37 @@ def _composer():
 
 def desk():
     due = L.queue(s.book, L.today())
+    lessons = s.book["lessons"]
+    count, target = reading.goal(s.book, L.today())
+    name = s.name.split()[0][:32] if s.name.split() else "learner"
     if s.demo:
         hero(
-            "Demo workspace",
-            "Pick up a lesson",
-            "Try a quiz, write a note, then review the questions you missed.",
+            "Demo · Changes stay in this tab",
+            "What will you learn today?",
+            "Choose a lesson below, then try a quiz or review a card.",
         )
     else:
-        hero(
-            f"Welcome, {s.name.split()[0][:32] if s.name.split() else 'learner'}",
-            "What are you studying?",
-            "Start a lesson or return to your next review.",
-        )
-    lessons = s.book["lessons"]
-    metrics([(len(lessons), "Lessons"), (len(due), "Cards due"), (s.book["streak"], "Day streak")])
+        question = "What are you curious about?" if not lessons else f"Welcome back, {name}!"
+        message = "Build a lesson from a question, a document or a photo."
+        if lessons:
+            message = (
+                "Daily goal reached. Take a break or explore something new."
+                if count >= target
+                else f"{target - count} more quiz answers or card reviews to reach your daily goal."
+            )
+        hero(L.today().strftime("%A, %d %B"), question, message)
+    metrics(
+        [
+            (f"{count}/{target}", "Daily practice"),
+            (len(due), "Cards due"),
+            (s.book["streak"], "Day streak"),
+        ]
+    )
     if not s.demo:
         _composer()
     if lessons:
         a, b = st.columns([3, 2], vertical_alignment="center")
-        a.subheader("Recent lessons", anchor=False)
+        a.subheader("Continue learning", anchor=False)
         if due and b.button(f"Review {len(due)} cards", width="stretch", icon=":material/style:"):
             navigate("Review")
         for item in lessons[:3]:

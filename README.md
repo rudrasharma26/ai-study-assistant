@@ -4,21 +4,23 @@
 
 StudyVerse turns a topic or course material into a personal study plan. Each lesson has a quiz, a notebook and a follow-up conversation. A missed question becomes a review card, and an upcoming exam can bring a review forward.
 
-![StudyVerse book illustration](frontend/orbit.svg)
+![StudyVerse observatory at sunset](frontend/horizon.svg)
 
 ## Try it in a minute
 
-Choose **Explore the demo**. Open **Binary search**, answer the first quiz question, and switch to **Review**. Rate a card, then open **Planner** to see when it returns. No account or model request is needed. Demo changes expire with the session.
+Choose **Explore the demo**. Open **Binary search**, turn on **Recall mode**, and explain the idea without looking. Compare it with the section and save your version to Notes. Answer the first quiz question, and switch to **Review**. Rate a card, then open **Planner** to see when it returns. No account or model request is needed. Demo changes expire with the session.
 
 ## What you can do
 
 | Area | Workflow |
 | --- | --- |
 | Desk | Start from a topic, speech, an image, a text PDF, TXT or Markdown. Choose Learn, Revision or Exam mode. |
+| Guided reader | Resume at your last section, jump through the outline, or test your memory with the lesson hidden. |
+| Focus timer | Choose a 5, 15, 25 or 45 minute session from the sidebar. The countdown runs in your tab. |
 | Library | Organize lessons by subject, search notes and conversations, mark favorites, export text or PDF. |
 | Review | Practice missed questions, write your own flashcards and rate recall. |
 | Planner | Set exam dates and a daily card budget. Download a seven-day calendar file. |
-| Progress | See last-checked scores by subject and seven days of attempts, ratings and accuracy. |
+| Progress | See last-checked scores by subject and seven days of practice milestones, ratings and accuracy. Change the daily practice goal in Account. |
 | Compare | Generate a side-by-side explanation, decision guide and export. |
 
 ## Local development

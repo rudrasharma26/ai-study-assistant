@@ -9,7 +9,8 @@ import streamlit as st
 from supabase import create_client
 
 from backend import learning as L
-from frontend.styles import brand, hero, label
+from frontend.focus import timer
+from frontend.styles import brand, goal, hero, label, status
 from utils.storage import Conflict, WorkspaceStore
 
 log = logging.getLogger(__name__)
@@ -65,7 +66,7 @@ def landing():
     with st.container(key="landing"):
         brand()
         hero(
-            "Personal study workspace",
+            "Study at your pace",
             "Learn it today. Recall it tomorrow.",
             "Turn a topic or your own notes into a lesson, test yourself, and come back to a review list built from your answers.",
             True,
@@ -80,7 +81,9 @@ def landing():
         if b.button("Explore the demo", icon=":material/play_circle:", width="stretch"):
             s.demo = True
             st.rerun()
-        st.caption("The demo opens three prepared lessons. Your changes last only for this session.")
+        st.caption(
+            "Explore three interactive lessons for free. Sign in to keep your work across devices."
+        )
         with st.expander("How your data is used"):
             st.write(
                 "Google identifies your account. Supabase stores your study workspace. "
@@ -130,7 +133,7 @@ def initialize():
                     examples.material(title),
                     "Starter lesson",
                 )
-            s.book["subjects"]["Computer science"] = (L.today() + timedelta(days=7)).isoformat()
+            s.book["subjects"]["Computer science"] = (L.today() + timedelta(days=5)).isoformat()
         else:
             try:
                 store = _connect(email)
@@ -157,9 +160,7 @@ def initialize():
 
 
 def sync_status():
-    if s.demo:
-        st.caption("Demo session · Changes stay in this tab. Sign in for AI and cloud sync.")
-    elif s.pending:
+    if s.pending:
         if s.conflict:
             st.warning(
                 "A newer copy exists. Download your changes before refreshing this tab. Sync paused."
@@ -171,6 +172,8 @@ def sync_status():
             if st.button("Retry sync"):
                 changed()
         download()
+    if s.pop("goal_reached", False):
+        st.toast("Daily goal complete! You've earned a break.", icon=":material/emoji_events:")
     if notice := s.pop("notice", ""):
         st.toast(notice, icon=":material/check_circle:")
 
@@ -197,16 +200,21 @@ def sidebar():
             "Progress": "monitoring",
             "Compare": "compare_arrows",
         }
-        for page, icon in pages.items():
-            active = s.page == page or (page == "Library" and s.page == "Lesson")
-            if st.button(
-                page,
-                key=f"go_{page}",
-                icon=f":material/{icon}:",
-                type="primary" if active else "tertiary",
-                width="stretch",
-            ):
-                navigate(page)
+        with st.container(key="navigation"):
+            for page, icon in pages.items():
+                active = s.page == page or (page == "Library" and s.page == "Lesson")
+                if st.button(
+                    page,
+                    key=f"go_{page}",
+                    icon=f":material/{icon}:",
+                    type="primary" if active else "tertiary",
+                    width="stretch",
+                ):
+                    navigate(page)
+        goal(s.book)
+        with st.expander("Focus timer", icon=":material/timer:"):
+            timer(key="focus_watch")
+        status(s.book, s.demo, s.pending)
         st.divider()
         label("New lesson subject")
         names = list(s.book["subjects"])
@@ -248,13 +256,14 @@ def sidebar():
                     s.subject = "Inbox"
                     s.pop("subject_choice", None)
                     changed("Subject removed")
-        st.divider()
-        st.caption(
-            f"{s.book['streak']} day streak · "
-            + ("Demo" if s.demo else "Sync paused" if s.pending else "Synced")
-        )
         with st.expander("Account" if not s.demo else "Demo options", icon=":material/person:"):
             st.text(s.name)
+            target = st.select_slider(
+                "Daily practice goal", [3, 5, 10, 15, 20, 30], value=s.book.get("target", 5)
+            )
+            if target != s.book.get("target", 5):
+                s.book["target"] = target
+                changed("Daily goal updated")
             if not s.pending:
                 download()
             st.caption("The download contains your lessons and notes as readable JSON. Keep it private.")

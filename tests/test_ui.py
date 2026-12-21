@@ -125,3 +125,25 @@ def test_failed_sync_retry(monkeypatch):
     assert a.session_state["pending"]
     click(a, "Retry sync")
     assert not a.session_state["pending"]
+
+
+def test_guided_reader_and_recall():
+    app = start()
+    for action in ("Explore the demo", "Open", "Next section", "Desk", "Open"):
+        click(app, action)
+    item = app.session_state["book"]["lessons"][0]
+    assert item["bookmark"] == 1 and item["read"] == [0]
+    app.toggle[0].set_value(True).run()
+    assert app.text_area[0].label == "What do you remember?"
+    app.text_area[0].input("Remove half the search space.")
+    app.toggle[1].set_value(True).run()
+    click(app, "Save to notes")
+    assert "Remove half" in item["notes"]
+    click(app, "Next section")
+    click(app, "Take quiz")
+    assert item["read"] == [0, 1, 2]
+    assert app.segmented_control[0].value == "Quiz"
+    app.radio[0].set_value("B")
+    click(app, "Check answer")
+    click(app, "Next question")
+    assert app.session_state["quiz_idx_" + item["id"]] == 1

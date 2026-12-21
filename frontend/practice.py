@@ -2,20 +2,22 @@
 
 import re
 from datetime import date, timedelta
+from math import ceil
 
 import streamlit as st
 
 from backend import ai_handler as ai
 from backend import learning as L
+from backend import reading
 from frontend.components import safe
 from frontend.session import changed, navigate, s, save
-from frontend.styles import hero, label, metrics
+from frontend.styles import hero, label, metrics, milestones
 from utils import export
 
 
 def _quiz(item):
     questions = item["material"]["quiz"]
-    with st.expander("Add a custom flashcard", icon=":material/add_card:"):
+    with st.popover("Add a custom flashcard", icon=":material/add_card:"):
         with st.form("extra_" + item["id"], clear_on_submit=True):
             front = st.text_input("Question", max_chars=240)
             back = st.text_area("Answer", max_chars=700)
@@ -47,16 +49,36 @@ def _quiz(item):
             "Ask free AI to grade written answers",
             help="Sends the question, answer key and your response for feedback. Otherwise, checking is local.",
         )
-    for i, q in enumerate(questions):
-        if focus and i not in missed:
-            continue
+    indices = [i for i in range(len(questions)) if not focus or i in missed]
+    position = "quiz_idx_" + item["id"]
+    selected = s.get(position, indices[0])
+    if selected not in indices:
+        selected = indices[0]
+    if not reveal:
+        with st.container(horizontal=True, key="questionIndex"):
+            for i in indices:
+                result = item["results"].get(str(i))
+                icon = (
+                    None
+                    if not result
+                    else ":material/check_circle:"
+                    if result == "correct"
+                    else ":material/replay:"
+                )
+                if st.button(
+                    str(i + 1), key=f"q_{i}", icon=icon, type="primary" if selected == i else "secondary"
+                ):
+                    s[position] = i
+                    st.rerun()
+    for i in indices if reveal else [selected]:
+        q = questions[i]
         ref = f"{item['id']}_{i}"
-        with st.container(border=True):
+        with st.container(key=f"revision_{i}" if reveal else "testCard", border=reveal):
             label(
                 f"Question {i + 1} · "
                 + ("Multiple choice" if q["type"] == "mcq" else "Written response")
             )
-            st.markdown(safe(q["question"]))
+            st.subheader(safe(q["question"]), anchor=False)
             if reveal:
                 for k, text in q.get("options", {}).items():
                     st.markdown(safe(f"{k}. {text}"))
@@ -75,13 +97,14 @@ def _quiz(item):
                     )
                 else:
                     value = st.text_input("Your answer", max_chars=800, key="input_" + ref)
-                if st.form_submit_button("Check answer", key="check_" + ref):
+                if st.form_submit_button("Check answer", key="check_" + ref, type="primary"):
                     if not (value or "").strip():
                         st.info("Give it a try before checking.")
                     else:
                         verdict, feedback = ai.grade(q, value, use_ai)
                         L.record_answer(s.book, item, i, verdict, L.today())
                         s["feedback_" + ref] = feedback
+                        _celebrate()
                         changed()
             previous = item["results"].get(str(i))
             if previous:
@@ -96,6 +119,23 @@ def _quiz(item):
                 if feedback := s.get("feedback_" + ref):
                     st.caption(safe(feedback))
                 st.markdown("**Reference answer**  \n" + safe(L.answer_text(q)))
+
+                if not focus and attempts == len(questions):
+                    st.caption(
+                        f"Quiz complete · {correct} of {attempts} correct. Review any misses in Review."
+                    )
+                pending = [n for n in indices if str(n) not in item["results"]]
+                if pending and st.button(
+                    "Next question", icon=":material/arrow_forward:", icon_position="right"
+                ):
+                    s[position] = next((n for n in pending if n > i), pending[0])
+                    st.rerun()
+
+
+def _celebrate():
+    count, target = reading.goal(s.book, L.today())
+    if count == target:
+        s.goal_reached = True
 
 
 def _conversation(item):
@@ -133,7 +173,7 @@ def _conversation(item):
 
 
 def _options(item):
-    with st.expander("Export and organize", icon=":material/settings:"):
+    with st.popover("More", icon=":material/more_horiz:"):
         data = {**item["material"], "notes": item["notes"]}
         args = data, item["title"], item["level"], item["mode"]
         filename = re.sub(r"[^\w-]+", "_", item["title"])[:65] or "lesson"
@@ -167,26 +207,30 @@ def lesson():
     item = next((x for x in s.book["lessons"] if x["id"] == s.get("current")), None)
     if not item:
         navigate("Library")
-    with st.container(horizontal=True):
+    with st.container(
+        horizontal=True, horizontal_alignment="distribute", vertical_alignment="center", key="commands"
+    ):
         if st.button("Library", icon=":material/arrow_back:", type="tertiary"):
             navigate("Library")
-        if st.button(
-            "Remove favorite" if item["starred"] else "Favorite", icon=":material/star:", type="tertiary"
-        ):
-            item["starred"] = not item["starred"]
-            changed()
-    label(f"{item['subject']} / {item['mode']} / {item['level']}")
-    st.header(safe(item["title"]), anchor=False)
-    if item["source"]:
-        st.caption(item["source"])
+        with st.container(horizontal=True, width="content", vertical_alignment="center"):
+            if st.button(
+                "Remove favorite" if item["starred"] else "Favorite",
+                icon=":material/star:" if item["starred"] else ":material/star_border:",
+                type="tertiary",
+            ):
+                item["starred"] = not item["starred"]
+                changed()
+            _options(item)
+    pages = reading.chapters(item["material"]["explanation"])
+    minutes = max(1, ceil(len(item["material"]["explanation"].split()) / 185))
+    hero(item["subject"], item["title"], "", tags=(item["mode"], item["level"], f"{minutes} min read"))
     if item.get("passages"):
         with st.expander("Check source excerpts", icon=":material/fact_check:"):
-            st.caption(
-                "These are the passages selected for this lesson. Check generated citations here."
-            )
+            st.caption("Check generated citations against the selected text.")
             for _, passage in item["passages"]:
                 st.text(passage)
-    _options(item)
+    if "next_tab" in s:
+        s.lesson_tab = s.pop("next_tab")
     tabs = {
         "Lesson": "explanation",
         "Summary": "summary",
@@ -199,6 +243,7 @@ def lesson():
         "Study tools",
         list(tabs),
         key="lesson_tab",
+        width="stretch",
         required=True,
         default="Quiz" if item["mode"] == "Exam Mode" else "Lesson",
         label_visibility="collapsed",
@@ -215,14 +260,136 @@ def lesson():
                 changed("Notes updated")
     elif tab == "Discuss":
         _conversation(item)
+    elif tab == "Lesson" and pages:
+        _reader(item, pages)
     else:
-        with st.container(border=True):
+        with st.container(key="reader"):
+            label(tab)
             section = item["material"].get(tabs[tab], "")
             if section:
                 st.markdown(safe(section))
             else:
                 st.info("This section is missing. Check the full lesson.")
-        st.caption("Check AI explanations and references against your original sources.")
+            if st.button("Practice with a quiz", icon=":material/quiz:"):
+                s.next_tab = "Quiz"
+                st.rerun()
+
+
+def _memory(item, page, ref):
+    """An ungraded retrieval exercise. Nothing leaves the session until saved."""
+    st.subheader(safe(page.title), anchor=False)
+    attempt = st.text_area(
+        "What do you remember?",
+        placeholder="Explain the idea to a friend. Can you give an example?",
+        max_chars=800,
+        height=130,
+        key="draft_" + ref,
+    ).strip()
+    if st.toggle("Compare with the section", key="compare_" + ref):
+        st.markdown(safe(page.body))
+    if attempt:
+        note = f"{page.title}\n{attempt}"
+        updated = (item["notes"] + "\n\n" + note).lstrip()
+        if item["notes"].endswith(note):
+            st.caption("Saved in Notes")
+        elif len(updated) > L.MAX_NOTES:
+            st.warning("Your notebook is full. Shorten the response or make room in Notes.")
+        elif st.button("Save to notes", icon=":material/edit_note:"):
+            item["notes"] = updated
+            changed("Recall saved in Notes")
+    st.caption("Save your response before leaving this section.")
+
+
+def _reader(item, pages):
+    total = len(pages)
+    index = min(item.get("bookmark", 0), total - 1)
+    done = reading.completion(item, total)
+    current = pages[index]
+    with st.container(key="readerGrid"):
+        article, outline = st.columns([2.45, 1], gap="medium")
+        with article, st.container(key="reader"):
+            ref = f"{item['id']}_{index}"
+            with st.container(
+                horizontal=True, vertical_alignment="center", horizontal_alignment="distribute"
+            ):
+                st.html(
+                    f'<div class="sv-step"><span>Part {index + 1} of {total}</span></div>',
+                    width="content",
+                )
+                recall = st.toggle(
+                    "Recall mode",
+                    key="recall_" + ref,
+                    help="Hide the section and try to explain it from memory.",
+                )
+            if recall:
+                _memory(item, current, ref)
+            else:
+                with st.container(key="readingBody"):
+                    st.markdown(safe(current.body))
+            st.divider()
+            with st.container(horizontal=True, horizontal_alignment="distribute"):
+                if st.button("Back", icon=":material/arrow_back:", disabled=index == 0):
+                    item["bookmark"] = index - 1
+                    changed()
+                last = index + 1 == total
+                action = (
+                    "Take quiz"
+                    if last and item["material"]["quiz"]
+                    else "Read summary"
+                    if last
+                    else "Next section"
+                )
+                if st.button(
+                    action, icon=":material/arrow_forward:", icon_position="right", type="primary"
+                ):
+                    completed = reading.finish(item, index, total)
+                    if last:
+                        s.next_tab = "Quiz" if item["material"]["quiz"] else "Summary"
+                    else:
+                        item["bookmark"] = index + 1
+                    changed("Reading complete" if completed and index not in done else "")
+            st.caption("Check AI explanations against your course materials.")
+        with outline:
+            with st.container(key="itinerary"):
+                label("Lesson outline")
+                st.progress(len(done) / total, text=f"{len(done)} of {total} sections read")
+                for n, page in enumerate(pages):
+                    icon = (
+                        "check_circle"
+                        if n in done
+                        else "play_circle"
+                        if n == index
+                        else "radio_button_unchecked"
+                    )
+                    title = page.title if len(page.title) <= 45 else page.title[:44] + "…"
+                    if st.button(
+                        safe(title),
+                        key=f"section_{n}",
+                        icon=f":material/{icon}:",
+                        width="stretch",
+                        type="secondary" if n == index else "tertiary",
+                    ):
+                        item["bookmark"] = n
+                        changed()
+                if st.button("Test yourself", icon=":material/quiz:", width="stretch"):
+                    s.next_tab = "Quiz"
+                    st.rerun()
+            with st.container(key="homeGoal"):
+                correct, checked = L.score(item)
+                label("Practice")
+                if checked:
+                    st.markdown(f"**{correct} of {checked} correct**")
+                    st.caption(
+                        "Return to the questions you missed in Review."
+                        if correct < checked
+                        else "Every answer so far is correct."
+                    )
+                else:
+                    st.markdown("**Can you explain it without looking?**")
+                    st.caption("Switch on Recall mode and try it in one sentence.")
+                if st.button("Write a note", icon=":material/edit_note:", width="stretch"):
+                    s.next_tab = "Notes"
+                    st.rerun()
 
 
 def review():
@@ -269,6 +436,7 @@ def review():
                     if st.button(rating, type="primary" if rating == "Good" else "secondary"):
                         L.rate(item, i, rating.lower(), day)
                         L.record_activity(s.book, "reviews", day)
+                        _celebrate()
                         s.review_order = [k for k in order if k != card] + [card]
                         s.flipped = None
                         when = item["cards"][str(i)]["due"]
@@ -308,6 +476,7 @@ def progress():
         st.subheader("Quiz attempts and reviews", anchor=False)
         st.html(f'<div class="sv-week">{bars}</div>')
         st.caption("Each answer check and card rating counts once, including retries.")
+    milestones(book, week)
     label("Subject plan")
     for subject, exam in sorted(book["subjects"].items(), key=lambda x: x[1] or "9999"):
         lessons = [x for x in book["lessons"] if x["subject"] == subject]
