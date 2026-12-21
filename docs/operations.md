@@ -27,6 +27,12 @@ A failed read cannot trigger a write to an empty workspace. During outages users
 
 After sync resumes, use **Library → Study packs → Import lessons** to preview a trusted version 1 workspace download up to 8 MB. Select missing lessons and confirm the import. Existing lesson IDs are skipped, so reconcile edits to existing lessons manually. Tests, settings, activity and exam dates remain unchanged. Recovery uses the current schema and requires no migration. If a save is unconfirmed, refresh and check the library before retrying. Choose fewer lessons if the encrypted workspace exceeds 4 MB.
 
+## Verify a deployment
+
+Keep the release number in the README and the About menu. Edit dependency files only when package requirements change. [Streamlit Community Cloud](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app) watches these files and can reinstall packages after a change.
+
+Check the main commit and GitHub Actions, then verify the About menu and a new feature in a fresh public session. If the previous version persists, confirm the source link points to the intended branch and entry point. Use the owner dashboard to inspect deployment logs before considering a reboot. Save any work in progress first. Never paste private logs or secrets into an issue.
+
 ## Release checklist
 
 1. Run lint, formatting checks and tests from a clean checkout. Public-repository CI repeats the checks. Private-repository runs are disabled to avoid introducing hosted runner charges.

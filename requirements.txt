@@ -1,4 +1,4 @@
-# StudyVerse 2.7 uses Components v2 for dictation and the focus timer.
+# Keep Streamlit Components v2 support for dictation and the focus timer.
 streamlit[auth]==1.68.0
 Authlib==1.9.12
 requests==2.34.2

@@ -108,6 +108,15 @@ Open **Planner → Study days** to save your daily limit and weekly rest days. S
 | Progress | Check weekly activity, compare confidence with accuracy and retry specific questions. Change the daily practice goal in Account. |
 | Compare | Generate a side-by-side explanation, decision guide and export. |
 
+## Roadmap toward a wider beta
+
+| Proposed release | Goal | Ready when |
+| --- | --- | --- |
+| 2.8 | Printable practice papers | Students can choose questions from their library, print a clean worksheet and check a separate answer key without changing scores. |
+| 2.9 | Accessibility and reliability | The main study workflows pass keyboard and small-screen checks. Recovery drills cover failed saves, simultaneous tabs and restoring backups. A fresh signed-in session can reopen saved work. |
+
+These are proposed milestones. A wider beta should also include feedback from students using their own course materials.
+
 ## Local development
 
 Use Python 3.11 or later. The demo runs without credentials.
