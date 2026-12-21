@@ -36,6 +36,7 @@ def test_free_only_all_flows(requests):
         "title": "Test",
         "material": {"explanation": "A"},
         "notes": "PRIVATE",
+        "mistakes": {"0": {"note": "PRIVATE CORRECTION", "misses": 1}},
         "turns": [["Before", "Context"]],
     }
     assert list(ai.followup(lesson, "Question")) == ["Hello"]

@@ -1,14 +1,30 @@
 # StudyVerse
 
+**2.4 · Mistake notebook**
+
 [Open StudyVerse](https://studyverse.streamlit.app/) · [Release checks](https://github.com/rudrasharma26/ai-study-assistant/actions/workflows/checks.yml) · [Deployment guide](docs/operations.md)
 
-StudyVerse turns a topic or course material into a personal study plan. Each lesson has a quiz, a notebook and a follow-up conversation. A missed question becomes a review card, and an upcoming exam can bring a review forward.
+StudyVerse turns a question, a PDF or a set of notes into a lesson and a practice plan. Quiz results guide what you revisit, exam dates guide when you study, and the mistake notebook keeps track of what you changed after a wrong answer.
 
 ![StudyVerse observatory at sunset](frontend/horizon.svg)
 
-## Try it in a minute
+## Try the notebook in a minute
 
-Choose **Explore the demo**. Open **Binary search**, turn on **Recall mode**, and explain the idea without looking. Compare it with the section and save your version to Notes. Answer the first quiz question, and switch to **Review**. Rate a card, then open **Planner** to see when it returns. No account or model request is needed. Demo changes expire with the session.
+1. [Open the demo](https://studyverse.streamlit.app/) and choose **Explore the demo**. Open **Binary search** and select **Test yourself**.
+2. Choose **A** on the first question, then **Check answer → Review mistake**. The example asks when it is safe to discard half an array.
+3. Open **Reference and lesson**. Choose **Concept gap** and save a correction such as “Check that the array is sorted before discarding half.”
+4. Select **Retry question**, choose **B**, then **Save and continue → Submit test → View notebook**. The question moves to **Recovered** and keeps your note.
+
+This walkthrough needs no account, API key or model request. Demo changes expire with the session. Sign in to sync your workspace across devices.
+
+## Learn from a missed question
+
+**Mistakes** collects incorrect and partial answers from lesson quizzes and finished tests. Repeated misses appear first. Filter by subject or reason, search questions and notes, then retry one question or practice a page of up to five. **Export notes** downloads every matching entry as plain text, including references and personal corrections.
+
+- A correct graded retry moves the question to **Recovered**. A later miss brings it back. Rating a flashcard changes its review date only.
+- **Reference and lesson** suggests a reading section using shared words in the question, reference and lesson. Check suggested passages against your sources.
+- Corrections are optional, up to 400 characters each. Save before switching questions. Clearing a note and saving removes its text. Deleting a lesson also removes its notebook entries.
+- Workspaces created before 2.4 contribute one recorded miss for each latest incorrect or partial grade. Earlier attempts cannot be reconstructed.
 
 ## Practice across lessons
 
@@ -32,6 +48,8 @@ Open **Planner → Study days** to save your daily limit and weekly rest days. S
 | Quiz | Choose a round length under **Quiz settings**, shuffle the deck, retry misses or show all answers for revision. Each check updates the saved grade and review date. Round order is session-only. |
 | Appearance | Pick Aurora, Lagoon or Sunset in the sidebar. Adjust the sky glow or reduce motion. |
 | Library | Organize lessons by subject, search notes and conversations, mark favorites, export text or PDF. |
+| Practice | Combine subjects in a mock exam, flag answers, resume a saved test and export a correction sheet. |
+| Mistakes | Track repeat misses, write corrections, retry selected questions and revisit recovered answers. |
 | Review | Practice missed questions, write your own flashcards and rate recall. |
 | Planner | Set exam dates and a daily card budget. Download a seven-day calendar file. |
 | Progress | See last-checked scores by subject and seven days of practice milestones, ratings and accuracy. Change the daily practice goal in Account. |
@@ -64,6 +82,10 @@ Tests use simulated identities, HTTP transports and model replies. They exercise
 
 ## Design
 
+The Streamlit interface delegates scheduling, grading and persistence to separate Python modules. The notebook and planner use the same lesson IDs and question indices as Practice, so a retry updates the original question.
+
+- [Mistake notebook](backend/notebook.py) derives open and recovered entries from grades and compact per-question history. It stores no extra copy of submitted answers. Corrections stay out of model prompts.
+- [Practice engine](backend/exams.py) separates draft answers from completed grades and keeps a correction sheet for the latest test.
 - [Session boundary](frontend/session.py) separates guest data from authenticated sessions and reports sync failures.
 - [Learning engine](backend/learning.py) schedules recall at 1, 3, 7, 14, 30 and 60 days. Repeating a correct answer on the same day cannot accelerate the schedule. The [planner](backend/planner.py) budgets upcoming work in UTC.
 - [Source processing](backend/sources.py) ranks overlapping excerpts locally, preserving page or block references. Local practice produces extractive summaries and fill-in-the-gap questions. AI mode can discuss retrieved passages and analyze images.
@@ -71,9 +93,9 @@ Tests use simulated identities, HTTP transports and model replies. They exercise
 - [Dictation](frontend/voice.js) uses the [browser speech API](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition). Audio may be sent to the browser's recognition provider. Only confirmed text enters the topic field. If unavailable, use keyboard dictation in the same field. No OpenRouter audio request is made.
 - [Persistence](utils/storage.py) uses encrypted, per-account snapshots with optimistic concurrency. The first load imports previous topics, favorites and streaks without updating the original row.
 
-## Limits
+## Data and limits
 
-The hosted app is designed for individual study. Each workspace holds up to 20 subjects, 40 lessons and 12 exchanges per lesson, with a 4 MB encrypted snapshot ceiling. A whole snapshot is saved per change. An institutional deployment would benefit from separate relational records and a review of access policies, retention, key rotation and provider terms.
+The hosted app is designed for individual study. Each workspace holds up to 20 subjects, 40 lessons and 12 exchanges per lesson, with a 4 MB encrypted snapshot ceiling. Each save writes a complete snapshot. Workspace and notebook downloads contain private text. Keep them out of public repositories. An institutional deployment would benefit from separate relational records and a review of access policies, retention, key rotation and provider terms.
 
 AI answers and citations can be wrong. Local written-answer scores estimate similarity. Verify important material against your course sources. Text export preserves Unicode. PDF uses Latin-1 fonts.
 

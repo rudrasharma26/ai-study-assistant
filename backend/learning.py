@@ -94,7 +94,21 @@ def rate(lesson, index, grade, day):
 def record_answer(book, lesson, index, verdict, day):
     if verdict not in ("correct", "incorrect", "partial"):
         raise ValueError("An answer is required")
-    lesson["results"][str(index)] = verdict
+    key = str(index)
+    previous = lesson["results"].get(key)
+    if verdict != "correct" or previous in ("partial", "incorrect"):
+        # Older workspaces only have the latest verdict. Preserve one known
+        # miss even if the first action after upgrading is a successful retry.
+        record = lesson.setdefault("mistakes", {}).setdefault(
+            key, {"misses": int(previous in ("partial", "incorrect"))}
+        )
+        if verdict == "correct":
+            record["recovered"] = day.isoformat()
+        else:
+            record["misses"] += 1
+            record["last_miss"] = day.isoformat()
+            record.pop("recovered", None)
+    lesson["results"][key] = verdict
     rate(lesson, index, "good" if verdict == "correct" else "again", day)
     record_activity(book, "answers", day)
     if verdict == "correct":

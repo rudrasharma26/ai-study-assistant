@@ -315,3 +315,55 @@ def test_edit_exam_and_rest_days():
     assert book["planner"]["rest"] == [today]
     assert not any(b.label.startswith("Start plan") for b in app.button)
     assert any("Outside the schedule" in x.value for x in app.warning)
+
+
+def test_notebook_retry_and_recovery():
+    app = start()
+    for action in ("Explore the demo", "Open", "Test yourself"):
+        click(app, action)
+    app.radio[0].set_value("A")
+    click(app, "Check answer")
+    click(app, "Review mistake")
+    item = app.session_state["book"]["lessons"][0]
+    app.text_area[0].input("Check sort order before halving.")
+    next(x for x in app.selectbox if x.label == "What tripped you up?").select("Concept gap")
+    click(app, "Save correction")
+    record = item["mistakes"]["0"]
+    assert record["reason"] == "Concept gap" and record["note"].startswith("Check sort")
+    learning.record_answer(app.session_state["book"], item, 1, "partial", learning.today())
+    click(app, "Retry question")
+    click(app, "Mistakes")
+    assert not any(b.label == "Retry question" for b in app.button)
+    click(app, "Resume test")
+    app.radio[0].set_value("B")
+    click(app, "Save and continue")
+    click(app, "Submit test")
+    click(app, "View notebook")
+    assert record["misses"] == 1 and record["recovered"] == learning.today().isoformat()
+    assert app.segmented_control[0].value == "Recovered"
+    assert app.text_area[0].value == record["note"]
+    assert any(x.label == "Export notes" for x in app.get("download_button"))
+    click(app, "Open lesson")
+    assert app.session_state["current"] == item["id"]
+    assert app.segmented_control[0].value == "Lesson"
+
+
+def test_notebook_filters_legacy_pagination_and_test_feedback():
+    app = start()
+    click(app, "Explore the demo")
+    book = app.session_state["book"]
+    for lesson in book["lessons"]:
+        lesson["results"] = {str(i): "partial" for i in range(len(lesson["material"]["quiz"]))}
+    click(app, "Mistakes")
+    click(app, "More")
+    assert app.session_state["active_entry"][0] != book["lessons"][0]["id"]
+    next(t for t in app.text_input if t.label.startswith("Find a question")).input("discard half").run()
+    assert app.session_state["active_entry"] == (book["lessons"][0]["id"], 0)
+    click(app, "Retry question")
+    app.radio[0].set_value("A")
+    click(app, "Save and continue")
+    click(app, "Submit test")
+    click(app, "Review mistakes")
+    assert book["lessons"][0]["mistakes"]["0"]["misses"] == 2
+    click(app, "Practice this page · 5")
+    assert len(book["paper"]["cards"]) == 5

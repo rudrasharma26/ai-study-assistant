@@ -8,7 +8,7 @@ import streamlit as st
 from backend import ai_handler as ai
 from backend import learning as L
 from frontend.components import safe
-from frontend.session import changed, navigate, s
+from frontend.session import changed, navigate, open_mistake, s
 from frontend.styles import NOVA, label
 
 
@@ -175,6 +175,8 @@ def _feedback(item, i, current, position):
                 _new_round(item, order)
             if st.button("See progress", icon=":material/monitoring:"):
                 navigate("Progress")
+        if not excellent and st.button("Review mistake", icon=":material/auto_stories:"):
+            open_mistake((item["id"], i))
         if st.button("Try again", type="tertiary"):
             del grades[str(i)]
             current["answers"].pop(i, None)

@@ -55,6 +55,11 @@ def start_paper(refs, title):
     navigate("Practice")
 
 
+def open_mistake(ref):
+    s.notebook_jump = ref
+    navigate("Mistakes")
+
+
 def reset():
     for key in list(s):
         del s[key]
@@ -206,6 +211,7 @@ def sidebar():
             "Library": "library_books",
             "Practice": "quiz",
             "Review": "style",
+            "Mistakes": "auto_stories",
             "Planner": "calendar_month",
             "Progress": "monitoring",
             "Compare": "compare_arrows",

@@ -8,7 +8,7 @@ from backend import exams
 from backend import learning as L
 from backend.reading import goal
 from frontend.components import safe
-from frontend.session import changed, navigate, s, save, start_paper
+from frontend.session import changed, navigate, open_mistake, s, save, start_paper
 from frontend.styles import hero, label
 
 
@@ -238,6 +238,14 @@ def _results(paper, bank):
     with st.container(horizontal=True):
         if misses and st.button("Retry missed", icon=":material/replay:", type="primary"):
             start_paper(misses, "Retry")
+        if misses and st.button("Review mistakes", icon=":material/auto_stories:"):
+            open_mistake(misses[0])
+        if (
+            not misses
+            and paper["title"] == "Notebook retry"
+            and st.button("View notebook", icon=":material/auto_stories:")
+        ):
+            open_mistake(exams.reference(cards[0]))
         if paper["title"] in ("Study plan", "Exam prep") and st.button(
             "Back to plan", icon=":material/calendar_month:"
         ):

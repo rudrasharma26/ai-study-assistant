@@ -80,7 +80,9 @@ def _options(item):
         if name != item["subject"] and st.button("Move lesson"):
             item["subject"] = name
             changed("Lesson moved")
-        if st.checkbox("Delete this lesson, its notes and review cards", key="remove_" + item["id"]):
+        if st.checkbox(
+            "Delete this lesson, its notes, corrections and review cards", key="remove_" + item["id"]
+        ):
             if any(
                 card["lesson"] == item["id"]
                 for field in ("paper", "last_paper")
@@ -145,7 +147,7 @@ def lesson():
         key="lesson_tab",
         width="stretch",
         required=True,
-        default=default,
+        default=None if "lesson_tab" in s else default,
         label_visibility="collapsed",
     )
     if tab == "Quiz":

@@ -130,3 +130,23 @@ def test_planner_settings_reopen(database):
     store.save(book)
     restored = WorkspaceStore(db, "planner@example.invalid", "test").load()
     assert planner.preferences(restored) == (12, ["Wed", "Sun"])
+
+
+def test_notebook_annotations_survive_another_session(database):
+    from backend import notebook
+
+    db, rows = database
+    user = "notes@example.invalid"
+    store = WorkspaceStore(db, user, "test")
+    book = store.load()
+    item = learning.add_lesson(
+        book, "Search", "Inbox", "Learn Mode", "Beginner", examples.material("Binary search")
+    )
+    learning.record_answer(book, item, 0, "partial", learning.today())
+    notebook.annotate(notebook.entries(book)[0], "Concept gap", "private correction")
+    learning.record_answer(book, item, 0, "correct", learning.today())
+    store.save(book)
+    assert "private correction" not in str(rows)
+    restored = WorkspaceStore(db, user, "test").load()
+    entry = notebook.entries(restored)[0]
+    assert entry.recovered and entry.note == "private correction" and entry.reason == "Concept gap"
