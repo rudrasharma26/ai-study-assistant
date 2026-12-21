@@ -313,3 +313,46 @@
 .st-key-examBuilder [role=radiogroup] button[aria-checked=true]{background:var(--action);color:white}
 .st-key-examBuilder [role=radiogroup] button[aria-checked=true] p{color:white}
 [class*=st-key-edit_] button [data-has-shortcut]{justify-content:flex-start;width:100%;text-align:left}
+
+/* Seven-day planner */
+.stMain :is(.st-key-weekPanel,.st-key-planDay,.st-key-examPrep){
+    padding:clamp(1rem,2vw,1.55rem);border:1px solid var(--border);border-radius:21px;
+    background:linear-gradient(130deg,var(--glass),#9187dd09);box-shadow:var(--edge);backdrop-filter:blur(15px)}
+.stMain .st-key-planDay{background:linear-gradient(145deg,var(--soft),var(--glass))}
+.stMain .st-key-examPrep{background:linear-gradient(160deg,#59dec213,var(--glass))}
+.sv-week-key,.sv-countdown,.sv-coverage>div,.sv-day-list>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sv-week-key span,.sv-countdown span,.sv-day-list small,.sv-priority small{color:var(--muted);font-size:.85rem}
+.sv-week-key span:before,.sv-coverage span:before{content:"";display:inline-block;background:#ffb87a;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.st-key-weekDays [role=radiogroup]{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,.8vw,12px)}
+.st-key-weekDays button[role=radio]{position:relative;min-width:0!important;width:100%;margin:0!important;overflow:hidden;
+    height:99px!important;min-height:99px!important;padding:10px 0 15px!important;border:1px solid var(--border)!important;border-radius:14px!important;background:var(--glass)}
+.st-key-weekDays button[role=radio] p{font-size:.84rem;line-height:1.35;margin:0;text-align:center;color:inherit}
+.st-key-weekDays button strong{display:block;font-size:1.36rem;line-height:1.4;letter-spacing:-.035em}
+.st-key-weekDays button[role=radio]:after{content:"";position:absolute;bottom:7px;left:12%;width:76%;height:4px;border-radius:5px;
+    background:linear-gradient(90deg,var(--sea) var(--load),#9589e338 var(--load))}
+.st-key-weekDays button[role=radio]:before{content:"";position:absolute;top:9px;right:9px;background:var(--dot);width:8px;height:8px;border-radius:50%}
+.st-key-weekDays button[role=radio]:hover{transform:translateY(-2px);border-color:var(--iris)!important}
+.st-key-weekDays button[role=radio][aria-checked=true] *{color:white!important}
+.st-key-weekDays button[role=radio][aria-checked=true]{background:linear-gradient(146deg,var(--action),#4834a0);border-color:#ffffff42!important;color:#fff;box-shadow:0 6px 21px #5139b733}
+.st-key-planDay h3{font-size:1.5rem;padding:0}
+.sv-day-list>div{border-top:1px solid var(--border);padding:.75rem 0}
+.sv-day-list strong,.sv-priority strong{display:block;overflow-wrap:anywhere}
+.sv-day-list b{background:var(--soft);display:grid;place-items:center;min-width:36px;height:36px;border-radius:11px}
+.sv-countdown b,.sv-deadline{font-size:.93rem;background:#ffaf601a;border:1px solid #ffba773d;border-radius:10px;padding:.3rem .65rem;overflow-wrap:anywhere}
+.sv-coverage>div:first-child{border-radius:30px;overflow:hidden;gap:0;height:11px;margin:.45rem 0 .7rem}
+.sv-coverage i{height:100%}
+.sv-coverage span{font-size:.84rem}
+.sv-coverage>div:last-child{flex-wrap:wrap}
+.sv-coverage i:first-child,.sv-coverage span:first-child:before{background:var(--sea)}
+.sv-coverage i:nth-child(2){background:#ffb87a}
+.sv-coverage i:last-child,.sv-coverage span:last-child:before{background:var(--iris)}
+.sv-priority{border-left:3px solid var(--sea);padding-left:12px}
+@media(max-width:740px){
+    .stMain .st-key-weekPanel{padding:.8rem .5rem}
+    .st-key-weekDays button[role=radio]{border-radius:9px!important;min-height:88px!important;height:88px!important;padding:12px 0 15px!important}
+    .st-key-weekDays button[role=radio] p{font-size:.72rem}
+    .st-key-weekDays button strong{font-size:1.08rem}
+    .st-key-weekDays button[role=radio]:before{width:6px;height:6px;right:calc(50% - 3px);top:4px}
+    .st-key-planTools button p{font-size:.8rem}
+    .st-key-planTools button{padding:.4rem .6rem}
+}

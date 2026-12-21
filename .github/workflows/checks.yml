@@ -29,3 +29,5 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: python -m pytest -q
+      - if: matrix.python == '3.11'
+        run: node --test tests/voice.test.mjs

@@ -275,3 +275,43 @@ def test_daily_mix_marking_and_pause():
     assert 0 < len(book["paper"]["cards"]) < 5
     click(app, "Discard unfinished test")
     assert "paper" not in book
+
+
+def test_daily_plan_launch_and_resume():
+    app = start()
+    for action in ("Explore the demo", "Exam plan"):
+        click(app, action)
+    book = app.session_state["book"]
+    next(sl for sl in app.slider if sl.label == "Cards per day").set_value(1)
+    click(app, "Save schedule")
+    assert book["planner"]["capacity"] == 1
+    click(app, "Start plan · 1")
+    paper = book["paper"]
+    assert len(paper["cards"]) == 1 and paper["title"] == "Study plan"
+    click(app, "Planner")
+    assert not any(b.label.startswith(("Start plan", "Targeted practice")) for b in app.button)
+    click(app, "Resume test")
+    app.radio[0].set_value("B")
+    click(app, "Save and continue")
+    click(app, "Submit test")
+    click(app, "Back to plan")
+    assert any("Daily limit reached" in x.value for x in app.markdown)
+    click(app, "Targeted practice · 3")
+    assert book["paper"]["title"] == "Exam prep"
+    assert all(c["index"] != 0 for c in book["paper"]["cards"])
+
+
+def test_edit_exam_and_rest_days():
+    app = start()
+    click(app, "Explore the demo")
+    click(app, "Planner")
+    next(d for d in app.date_input if d.label == "Exam day").set_value(learning.today())
+    click(app, "Save exam date")
+    book = app.session_state["book"]
+    assert book["subjects"]["Computer science"] == learning.today().isoformat()
+    today = learning.today().strftime("%a")
+    app.multiselect[0].select(today)
+    click(app, "Save schedule")
+    assert book["planner"]["rest"] == [today]
+    assert not any(b.label.startswith("Start plan") for b in app.button)
+    assert any("Outside the schedule" in x.value for x in app.warning)

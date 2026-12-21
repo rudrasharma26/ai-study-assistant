@@ -6,7 +6,7 @@ from html import escape
 import streamlit as st
 
 from backend import ai_handler as ai
-from backend import examples, exams, prompts, reading, sources
+from backend import examples, exams, planner, prompts, reading, sources
 from backend import learning as L
 from frontend.session import navigate, s, save, start_paper
 from frontend.styles import SCENE, hero, label, metrics
@@ -188,35 +188,45 @@ def _composer():
 def _next_practice():
     paper = s.book.get("paper")
     refs = [] if paper else exams.daily(s.book, L.today())
-    if not refs and not paper:
+    dates = planner.upcoming(s.book, L.today())
+    if not refs and not paper and not dates:
         return
     if paper:
         cards = paper["cards"]
         count = sum(bool(c["answer"]) for c in cards)
         title = f"{paper['title']} · {count}/{len(cards)} answered"
         subtitle = "Pick up where you left off."
-    else:
+    elif refs:
         lessons = len({ref[0] for ref in refs})
         title = f"{len(refs)} question{'s' if len(refs) != 1 else ''} from {lessons} lesson{'s' if lessons != 1 else ''}"
         subtitle = "Due cards, with missed questions first."
+    else:
+        title = "No cards due today"
+        subtitle = ""
+    if dates:
+        when, name = dates[0]
+        subtitle = f"Next exam · {name} · {when:%d %b}"
     with st.container(
         key="dailyPanel", horizontal=True, vertical_alignment="center", horizontal_alignment="distribute"
     ):
         st.html(
             f"""<div class="sv-mix"><div class="sv-stack" aria-hidden="true"><b>✦</b></div><div>
-        <div class="sv-label">{"In progress" if paper else "Daily mix"}</div><strong>{escape(title)}</strong>
-        <small>{subtitle}</small></div></div>""",
+        <div class="sv-label">{"In progress" if paper else "Daily mix" if refs else "Exam prep"}</div><strong>{escape(title)}</strong>
+        <small>{escape(subtitle)}</small></div></div>""",
             width="content",
         )
-        if st.button(
-            "Resume test" if paper else "Start daily mix",
-            icon=":material/bolt:",
-            type="primary" if s.demo else "secondary",
-        ):
-            if paper:
-                navigate("Practice")
-            else:
-                start_paper(refs, "Daily mix")
+        with st.container(horizontal=True, width="content"):
+            if dates and st.button("Exam plan", icon=":material/event:"):
+                navigate("Planner")
+            if (refs or paper) and st.button(
+                "Resume test" if paper else "Start daily mix",
+                icon=":material/bolt:",
+                type="primary" if s.demo else "secondary",
+            ):
+                if paper:
+                    navigate("Practice")
+                else:
+                    start_paper(refs, "Daily mix")
 
 
 def desk():

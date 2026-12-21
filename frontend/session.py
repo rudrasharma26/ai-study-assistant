@@ -252,7 +252,7 @@ def sidebar():
                 deadline = st.date_input(
                     "Exam date",
                     value=date.fromisoformat(exam) if exam else None,
-                    key="date_" + s.subject,
+                    key=f"date_{s.subject}_{exam}",
                 )
                 if st.form_submit_button("Save subject", width="stretch"):
                     try:

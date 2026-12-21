@@ -238,6 +238,11 @@ def _results(paper, bank):
     with st.container(horizontal=True):
         if misses and st.button("Retry missed", icon=":material/replay:", type="primary"):
             start_paper(misses, "Retry")
+        if paper["title"] in ("Study plan", "Exam prep") and st.button(
+            "Back to plan", icon=":material/calendar_month:"
+        ):
+            s.show_result = False
+            navigate("Planner")
         if st.button("New test", icon=":material/add:"):
             s.show_result = False
             st.rerun()

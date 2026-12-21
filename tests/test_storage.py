@@ -117,3 +117,16 @@ def test_exam_resumes_on_another_session(database):
     other = WorkspaceStore(db, user, "test").load()
     assert other["paper"] == book["paper"]
     assert not other["activity"]
+
+
+def test_planner_settings_reopen(database):
+    from backend import planner
+
+    db, _ = database
+    store = WorkspaceStore(db, "planner@example.invalid", "test")
+    book = store.load()
+    assert planner.preferences(book) == (10, [])
+    book["planner"] = {"capacity": 12, "rest": ["Wed", "Sun"]}
+    store.save(book)
+    restored = WorkspaceStore(db, "planner@example.invalid", "test").load()
+    assert planner.preferences(restored) == (12, ["Wed", "Sun"])

@@ -16,6 +16,12 @@ Start **Daily mix** from the desk for up to five due questions. The mix puts mis
 
 Flag uncertain answers and edit them on the answer sheet. **Save and exit** keeps one unfinished test in the workspace. After submission, multiple-choice and exact answers are checked locally. Compare other written answers with their references and mark them yourself. Finishing updates the review schedule and records each question once. Retry misses, explore results by subject, or download the correction sheet before completing another test.
 
+## Plan your week
+
+Open **Planner → Study days** to save your daily limit and weekly rest days. Set one exam date per subject in **Exam dates**. The seven-day view uses UTC. Select a date to see its lessons and exam reminders. The planner counts completed answers and reviews against today's limit. It schedules each pending question once, reserves places for upcoming exams through the exam day, and can move reviews earlier for those exams. It suggests a higher limit only when the new limit fits the outstanding work.
+
+**Start plan** opens today's scheduled questions in batches of up to 20. **Targeted practice** is optional extra practice for a single subject, starting with missed and partial answers, then untested questions. Both use your existing questions, support saving and resuming, and need no AI requests. Your calendar download is a snapshot. Export it again after schedule changes.
+
 ## What you can do
 
 | Area | Workflow |

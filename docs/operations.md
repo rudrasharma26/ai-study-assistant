@@ -28,12 +28,12 @@ A failed read cannot trigger a write to an empty workspace. During outages users
 ## Release checklist
 
 1. Run lint, formatting checks and tests from a clean checkout. Public-repository CI repeats the checks. Private-repository runs are disabled to avoid introducing hosted runner charges.
-2. Check the release number under **About** in the Streamlit menu. For 2.2 the sidebar includes **Practice**. Verify that a Daily Mix can be paused, resumed and submitted. After deploying, test signed-out access and the demo. Check a quiz, notes, a review and a calendar download.
+2. Check the release number under **About** in the Streamlit menu. For 2.3 open **Planner** and check the seven daily totals. Change the daily limit, set a rest day, and start a scheduled test. Verify that a Daily Mix can be paused, resumed and submitted. After deploying, test signed-out access and the demo. Check a quiz, notes, a review and a calendar download.
 3. In a fresh browser, verify that Google sign-in points to the production callback. Test a complete sign-in with a dedicated test account and confirm that a saved note reopens after a new session.
 4. If free models are unavailable, use a starter lesson or local practice. Check the provider status and key permissions before retrying. Keep price ceilings in place.
 5. If a release must be rolled back, revert its commit on main and redeploy. The previous app reads its original records. It will not display the new encrypted rows. The previous release also had different inference pricing and logging behavior, so review those before bringing it back.
 
-An encrypted workspace can hold one unfinished test with saved responses, the last completed correction sheet and up to 12 score summaries. No schema migration is required. Deleting a lesson removes its unfinished questions and clears a last correction sheet that includes it. Aggregate scores remain. The downloadable correction sheet contains plain text answers. Keep it private.
+The optional planner settings store a daily limit and weekly rest days alongside existing workspace data. Schedules are recalculated on demand. An encrypted workspace can hold one unfinished test with saved responses, the last completed correction sheet and up to 12 score summaries. No schema migration is required. Deleting a lesson removes its unfinished questions and clears a last correction sheet that includes it. Aggregate scores remain. The downloadable correction sheet contains plain text answers. Keep it private.
 
 ## Data sent to providers
 
