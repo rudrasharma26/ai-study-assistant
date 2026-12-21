@@ -16,6 +16,12 @@ def asset(path):
 
 
 SCENE = asset("horizon.svg")
+VOYAGE = asset("voyage.svg")
+SKIES = {
+    "Aurora": ("#7342e8", "#14bdb6", "#ad9aff", "#6c50d5", 0),
+    "Lagoon": ("#077dce", "#2de8c4", "#62dfeb", "#106f9e", -48),
+    "Sunset": ("#b73990", "#ff8743", "#ffb8c8", "#ae3973", 55),
+}
 NOVA = asset("nova.svg")
 CSS = (ROOT / "theme.css").read_text(encoding="utf8")
 MARK = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
@@ -30,7 +36,15 @@ def brand():
     )
 
 
-def hero(kicker, title, subtitle, large=False, tags=()):
+def atmosphere():
+    with st.expander("Appearance", icon=":material/palette:"):
+        st.selectbox("Sky", list(SKIES), key="sky")
+        st.slider("Sky glow", 0, 100, 72, step=4, key="glow")
+        st.toggle("Reduce motion", key="still")
+        st.caption("These preferences apply to this session.")
+
+
+def hero(kicker, title, subtitle, large=False, tags=(), quiz=False):
     palette = {
         "Review": -35,
         "Progress": 12,
@@ -38,9 +52,11 @@ def hero(kicker, title, subtitle, large=False, tags=()):
         "Study planner": -55,
         "Library": -15,
     }.get(title, 0)
+    palette += SKIES[st.session_state.get("sky", "Aurora")][-1]
+    style = "large" if large else "flight" if quiz else ""
     pills = "".join(f"<span>{escape(t)}</span>" for t in tags)
-    st.html(f"""<section class="sv-hero {"large" if large else ""}">
-      <img style="filter:hue-rotate({palette}deg)" src="{SCENE}" alt="">
+    st.html(f"""<section class="sv-hero {style}">
+      <img style="filter:hue-rotate({palette}deg)" src="{VOYAGE if quiz else SCENE}" alt="">
       <div class="sv-copy"><div class="sv-label">{escape(kicker)}</div>
       <h1>{escape(title)}</h1>
       {f"<p>{escape(subtitle)}</p>" if subtitle else ""}
@@ -79,7 +95,19 @@ def status(book, demo, pending):
 
 
 def inject():
-    st.html(f"<style>{CSS}</style>")
+    state = st.session_state
+    primary, secondary, accent, button, _ = SKIES[state.get("sky", "Aurora")]
+    glow = max(0, min(100, state.get("glow", 72)))
+    variables = f""".stApp {{
+        --dusk:{primary};--dawn:{secondary};--iris:{accent};--action:{button};
+        --mist:color-mix(in srgb,var(--dusk) {glow * 0.48}%,transparent);
+        --tide:color-mix(in srgb,var(--dawn) {glow * 0.24}%,transparent);
+        --spark:rgba(194,203,255,{glow * 0.0046});
+    }}"""
+    reduced = (
+        ".stApp *{animation:none!important;transition:none!important}" if state.get("still") else ""
+    )
+    st.html(f"<style>{CSS}{variables}{reduced}</style>")
 
 
 def milestones(book, week):

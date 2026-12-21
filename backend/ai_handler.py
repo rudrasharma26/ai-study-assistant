@@ -1,6 +1,5 @@
 """Single outbound AI boundary. No paid model, plug-in or background generation."""
 
-import base64
 import json
 import os
 
@@ -24,20 +23,13 @@ class ModelError(Exception):
     """Display-safe provider failure."""
 
 
-def _request(prompt, tokens, *, image=None, audio=None, stream=False):
+def _request(prompt, tokens, *, image=None, stream=False):
     key = os.getenv("OPENROUTER_API_KEY", "").strip()
     if not key:
         raise ModelError("AI is unavailable. You can still study a local document or saved lesson.")
     content = [{"type": "text", "text": prompt}]
     if image:
         content.append({"type": "image_url", "image_url": {"url": image}})
-    if audio:
-        content.append(
-            {
-                "type": "input_audio",
-                "input_audio": {"format": "wav", "data": base64.b64encode(audio).decode()},
-            }
-        )
     payload = {
         "model": MODEL,
         "max_tokens": tokens,
@@ -45,7 +37,7 @@ def _request(prompt, tokens, *, image=None, audio=None, stream=False):
         "provider": {"max_price": {"prompt": 0, "completion": 0, "request": 0, "image": 0}},
         "messages": [
             {"role": "system", "content": SYSTEM},
-            {"role": "user", "content": content if audio or image else prompt},
+            {"role": "user", "content": content if image else prompt},
         ],
     }
     try:
@@ -65,7 +57,7 @@ def _request(prompt, tokens, *, image=None, audio=None, stream=False):
             raise ModelError("Free model limit reached. Try again later or use local practice.")
         if response.status_code in (401, 403):
             raise ModelError("AI access is unavailable. The app owner can check OpenRouter settings.")
-        if audio or image:
+        if image:
             raise ModelError("No compatible free model is available. Use text instead.")
         raise ModelError("Free models are unavailable. No paid fallback was used.")
     return response
@@ -111,21 +103,13 @@ def suggest(topic):
     )
 
 
-def transcribe(data):
-    if not data or len(data) > 1_000_000:
-        raise ModelError("Record a topic under 25 seconds.")
-    return complete("Transcribe this short spoken study topic. Return only the topic.", 160, audio=data)[
-        :160
-    ]
-
-
 def grade(item, answer, use_ai=False):
     if not answer.strip():
         raise ValueError("Answer the question before checking.")
-    if item["type"] == "mcq" or answer.casefold().strip() == item["answer"].casefold().strip():
-        return (
-            "correct" if answer.strip().casefold() == item["answer"].casefold() else "incorrect"
-        ), "Exact match"
+    if answer.strip().casefold() == item["answer"].strip().casefold():
+        return "correct", "Exact match"
+    if item["type"] == "mcq":
+        return "incorrect", "Compare your choice with the correct answer."
     if use_ai:
         try:
             raw = complete(prompts.build_grading_prompt(item["question"], item["answer"], answer), 380)

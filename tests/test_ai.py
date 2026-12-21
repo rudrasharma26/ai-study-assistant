@@ -31,7 +31,6 @@ def test_free_only_all_flows(requests):
     ai.generate("Picture", "Beginner", "Learn Mode", image="data:image/jpeg;base64,AA==")
     ai.compare("A", "B", "Beginner")
     ai.suggest("Test")
-    ai.transcribe(b"fake audio")
     ai.grade({"question": "Q", "type": "short", "answer": "A"}, "B", True)
     lesson = {
         "title": "Test",
@@ -40,10 +39,11 @@ def test_free_only_all_flows(requests):
         "turns": [["Before", "Context"]],
     }
     assert list(ai.followup(lesson, "Question")) == ["Hello"]
-    assert requests.call_count == 7
+    assert requests.call_count == 6
     for req in requests.call_args_list:
         assert req.args == ("https://openrouter.ai/api/v1/chat/completions",)
         body = req.kwargs["json"]
+        assert "input_audio" not in str(body)
         assert body["model"] == "openrouter/free"
         assert "models" not in body and "plugins" not in body
         assert body["provider"]["max_price"] == dict(prompt=0, completion=0, request=0, image=0)

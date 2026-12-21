@@ -133,10 +133,10 @@ def test_guided_reader_and_recall():
         click(app, action)
     item = app.session_state["book"]["lessons"][0]
     assert item["bookmark"] == 1 and item["read"] == [0]
-    app.toggle[0].set_value(True).run()
+    next(t for t in app.toggle if t.label == "Recall mode").set_value(True).run()
     assert app.text_area[0].label == "What do you remember?"
     app.text_area[0].input("Remove half the search space.")
-    app.toggle[1].set_value(True).run()
+    next(t for t in app.toggle if t.label == "Compare with the section").set_value(True).run()
     click(app, "Save to notes")
     assert "Remove half" in item["notes"]
     click(app, "Next section")
@@ -147,3 +147,80 @@ def test_guided_reader_and_recall():
     click(app, "Check answer")
     click(app, "Next question")
     assert app.session_state["quiz_idx_" + item["id"]] == 1
+
+
+def test_round_retry_and_shuffle_preserve_schedule():
+    app = start()
+    for action in ("Explore the demo", "Open", "Test yourself"):
+        click(app, action)
+    item = app.session_state["book"]["lessons"][0]
+    key = "round_" + item["id"]
+    app.radio[0].set_value("A")
+    click(app, "Check answer")
+    assert item["results"] == {"0": "incorrect"}
+    assert "Exact match" not in [cap.value for cap in app.caption]
+    click(app, "Practice missed (1)")
+    assert app.session_state[key]["order"] == [0]
+    assert not app.session_state[key]["grades"]
+    assert app.radio[0].value is None
+    app.radio[0].set_value("B")
+    click(app, "Check answer")
+    assert item["results"] == {"0": "correct"}
+    schedule = item["cards"]["0"].copy()
+    app.slider(key="size_" + item["id"]).set_value(2)
+    click(app, "Shuffle and start")
+    assert len(set(app.session_state[key]["order"])) == 2
+    assert item["cards"]["0"] == schedule
+    assert item["results"] == {"0": "correct"}
+
+
+def test_voice_prefill_and_generation_failure(monkeypatch):
+    from frontend import voice
+
+    store = Mock()
+    store.load.return_value = learning.workspace()
+    monkeypatch.setattr(st, "user", User(email="test@example.invalid", name="Casey"))
+    monkeypatch.setattr(session, "_connect", lambda *_: store)
+    monkeypatch.setattr(
+        voice,
+        "_microphone",
+        Mock(
+            side_effect=[
+                Mock(transcript="  Quantum    physics "),
+                Mock(transcript=None),
+                Mock(transcript=None),
+            ]
+        ),
+    )
+    fail = Mock(side_effect=ai_handler.ModelError("No free model"))
+    monkeypatch.setattr(ai_handler, "generate", fail)
+    app = start()
+    assert app.text_input(key="topic").value == "Quantum physics"
+    assert app.select_slider(key="difficulty").value == "Intermediate"
+    app.text_input(key="topic").input("Quantum physics for kids")
+    click(app, "Create lesson")
+    assert app.text_input(key="topic").value == "Quantum physics for kids"
+    assert app.warning[0].value == "No free model"
+    assert any(button.label == "Local practice" for button in app.button)
+    assert fail.call_count == 1
+
+
+def test_appearance_and_revision():
+    app = start()
+    click(app, "Explore the demo")
+    app.selectbox(key="sky").select("Lagoon").run()
+    app.slider(key="glow").set_value(0).run()
+    click(app, "Open")
+    click(app, "Test yourself")
+    assert app.selectbox(key="sky").value == "Lagoon"
+    next(t for t in app.toggle if t.label == "Show answers for revision").set_value(True).run()
+    assert len(app.success) == 4
+    assert not app.session_state["book"]["lessons"][0]["results"]
+
+
+def test_word_clues_mask_only_words():
+    from frontend.quiz import word_clue
+
+    assert word_clue("The electric force and the strong force") == "e••••••c   ·   s••••g   ·   f•••e"
+    assert not word_clue("42")
+    assert not word_clue("$f(x) = x$")

@@ -10,6 +10,7 @@ from backend import examples, prompts, reading, sources
 from backend import learning as L
 from frontend.session import navigate, s, save
 from frontend.styles import SCENE, hero, label, metrics
+from frontend.voice import voice_input
 from utils import export
 
 
@@ -104,14 +105,11 @@ def _make(title, mode, level, upload, local):
 
 def _composer():
     with st.container(key="topicComposer"):
-        label("New lesson · " + s.subject)
-        if not s.demo:
-            with st.popover("Speak a topic", icon=":material/mic:"):
-                audio = st.audio_input("Record up to 25 seconds")
-                if st.button("Transcribe with free AI", disabled=audio is None):
-                    with st.spinner("Checking for a free audio model…"):
-                        s.topic = ai.transcribe(audio.getvalue())
-                st.caption("Requires a compatible free audio model. You can always type instead.")
+        with st.container(
+            horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"
+        ):
+            st.html(f'<div class="sv-label">New lesson · {escape(s.subject)}</div>', width="content")
+            voice_input()
         topic = st.text_input(
             "Topic or question",
             key="topic",
@@ -120,8 +118,18 @@ def _composer():
             label_visibility="collapsed",
         )
         if not s.demo:
-            with st.container(horizontal=True):
-                for suggestion in ("Binary search", "Photosynthesis", "Supply and demand"):
+            topics = (
+                ("Binary search", "Photosynthesis", "Supply and demand"),
+                ("Neural networks", "Nuclear fusion", "Game theory"),
+                ("Black holes", "Working memory", "Compound interest"),
+                ("Graph traversal", "Climate systems", "The Renaissance"),
+            )
+            batch = s.get("suggestions", 0)
+            with st.container(horizontal=True, key="suggestionsRow"):
+                if st.button("Shuffle", icon=":material/shuffle:", type="tertiary"):
+                    s.suggestions = (batch + 1) % len(topics)
+                    st.rerun()
+                for suggestion in topics[batch]:
                     st.button(
                         suggestion, key="suggest_" + suggestion, on_click=_prefill, args=(suggestion,)
                     )
@@ -135,10 +143,19 @@ def _composer():
             )
         if not s.demo:
             a, b = st.columns(2)
-            mode = a.selectbox("Study mode", prompts.STUDY_MODES)
+            mode = a.segmented_control(
+                "Study mode",
+                prompts.STUDY_MODES,
+                default=prompts.DEFAULT_STUDY_MODE,
+                required=True,
+                format_func=lambda name: name.removesuffix(" Mode"),
+                width="stretch",
+                key="lesson_mode",
+            )
+            s.setdefault("difficulty", prompts.DEFAULT_DIFFICULTY)
             if s.get("level_hint"):
                 s.difficulty = s.pop("level_hint")
-            level = b.selectbox("Level", prompts.DIFFICULTY_LEVELS, index=1, key="difficulty")
+            level = b.select_slider("Level", prompts.DIFFICULTY_LEVELS, key="difficulty")
             st.caption(
                 "AI actions send the topic and any selected excerpts or image to OpenRouter. Local practice uses no AI."
             )
@@ -153,10 +170,16 @@ def _composer():
                     "Local practice", icon=":material/description:", disabled=upload is None
                 )
                 if st.button("Suggest level", type="tertiary", disabled=not topic.strip()):
-                    s.level_hint = ai.suggest(topic)
-                    st.rerun()
+                    try:
+                        s.level_hint = ai.suggest(topic)
+                        st.rerun()
+                    except ai.ModelError as error:
+                        st.warning(str(error))
             if generate or local:
-                _make(topic.strip(), mode, level, upload, local)
+                try:
+                    _make(topic.strip(), mode, level, upload, local)
+                except ai.ModelError as error:
+                    st.warning(str(error))
         else:
             if st.button("Create local practice", type="primary", disabled=upload is None):
                 _make(topic.strip(), "", "", upload, True)

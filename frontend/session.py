@@ -10,7 +10,7 @@ from supabase import create_client
 
 from backend import learning as L
 from frontend.focus import timer
-from frontend.styles import brand, goal, hero, label, status
+from frontend.styles import atmosphere, brand, goal, hero, label, status
 from utils.storage import Conflict, WorkspaceStore
 
 log = logging.getLogger(__name__)
@@ -87,8 +87,9 @@ def landing():
         with st.expander("How your data is used"):
             st.write(
                 "Google identifies your account. Supabase stores your study workspace. "
-                "AI actions send the relevant question, excerpts, image, recording or lesson context "
+                "AI actions send the relevant question, excerpts, image or lesson context "
                 "to OpenRouter and its selected provider. Avoid private or sensitive material. "
+                "If you use dictation, your browser may send audio to its own speech service. "
                 "Local practice uses the app server without sending content to an AI provider."
             )
             st.caption(
@@ -214,6 +215,7 @@ def sidebar():
         goal(s.book)
         with st.expander("Focus timer", icon=":material/timer:"):
             timer(key="focus_watch")
+        atmosphere()
         status(s.book, s.demo, s.pending)
         st.divider()
         label("New lesson subject")

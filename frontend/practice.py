@@ -10,126 +10,10 @@ from backend import ai_handler as ai
 from backend import learning as L
 from backend import reading
 from frontend.components import safe
+from frontend.quiz import quiz
 from frontend.session import changed, navigate, s, save
 from frontend.styles import hero, label, metrics, milestones
 from utils import export
-
-
-def _quiz(item):
-    questions = item["material"]["quiz"]
-    with st.popover("Add a custom flashcard", icon=":material/add_card:"):
-        with st.form("extra_" + item["id"], clear_on_submit=True):
-            front = st.text_input("Question", max_chars=240)
-            back = st.text_area("Answer", max_chars=700)
-            if st.form_submit_button("Add card"):
-                if not front.strip() or not back.strip():
-                    st.warning("Add both a question and an answer.")
-                elif len(questions) >= 30:
-                    st.warning("This lesson has reached 30 cards.")
-                elif any(q["question"].casefold() == front.strip().casefold() for q in questions):
-                    st.info("This question is already in the lesson.")
-                else:
-                    questions.append(
-                        {"type": "short", "question": front.strip(), "answer": back.strip()}
-                    )
-                    changed("Card added to the quiz and review queue")
-    if not questions:
-        st.info("No questions found in the response. Try generating an exam lesson.")
-        return
-    correct, attempts = L.score(item)
-    st.progress(
-        attempts / len(questions), text=f"{attempts} of {len(questions)} checked · {correct} correct"
-    )
-    reveal = st.toggle("Show answers for revision", key="reveal_" + item["id"])
-    missed = {int(i) for i, v in item["results"].items() if v != "correct"}
-    focus = bool(missed) and st.toggle("Practice missed questions only", key="missed_" + item["id"])
-    use_ai = False
-    if not reveal and not s.demo and any(x["type"] == "short" for x in questions):
-        use_ai = st.toggle(
-            "Ask free AI to grade written answers",
-            help="Sends the question, answer key and your response for feedback. Otherwise, checking is local.",
-        )
-    indices = [i for i in range(len(questions)) if not focus or i in missed]
-    position = "quiz_idx_" + item["id"]
-    selected = s.get(position, indices[0])
-    if selected not in indices:
-        selected = indices[0]
-    if not reveal:
-        with st.container(horizontal=True, key="questionIndex"):
-            for i in indices:
-                result = item["results"].get(str(i))
-                icon = (
-                    None
-                    if not result
-                    else ":material/check_circle:"
-                    if result == "correct"
-                    else ":material/replay:"
-                )
-                if st.button(
-                    str(i + 1), key=f"q_{i}", icon=icon, type="primary" if selected == i else "secondary"
-                ):
-                    s[position] = i
-                    st.rerun()
-    for i in indices if reveal else [selected]:
-        q = questions[i]
-        ref = f"{item['id']}_{i}"
-        with st.container(key=f"revision_{i}" if reveal else "testCard", border=reveal):
-            label(
-                f"Question {i + 1} · "
-                + ("Multiple choice" if q["type"] == "mcq" else "Written response")
-            )
-            st.subheader(safe(q["question"]), anchor=False)
-            if reveal:
-                for k, text in q.get("options", {}).items():
-                    st.markdown(safe(f"{k}. {text}"))
-                st.success(safe(L.answer_text(q)))
-                continue
-            with st.form("attempt_" + ref):
-                if q["type"] == "mcq":
-                    choices = q["options"]
-                    value = st.radio(
-                        "Your choice",
-                        list(choices),
-                        index=None,
-                        key="radio_" + ref,
-                        format_func=lambda k, opts=choices: safe(f"{k} · {opts[k]}"),
-                        label_visibility="collapsed",
-                    )
-                else:
-                    value = st.text_input("Your answer", max_chars=800, key="input_" + ref)
-                if st.form_submit_button("Check answer", key="check_" + ref, type="primary"):
-                    if not (value or "").strip():
-                        st.info("Give it a try before checking.")
-                    else:
-                        verdict, feedback = ai.grade(q, value, use_ai)
-                        L.record_answer(s.book, item, i, verdict, L.today())
-                        s["feedback_" + ref] = feedback
-                        _celebrate()
-                        changed()
-            previous = item["results"].get(str(i))
-            if previous:
-                if previous == "correct":
-                    st.success("Correct · Scheduled for a later review")
-                else:
-                    st.warning(
-                        "Partly correct · Added to review"
-                        if previous == "partial"
-                        else "Try again · Added to review"
-                    )
-                if feedback := s.get("feedback_" + ref):
-                    st.caption(safe(feedback))
-                st.markdown("**Reference answer**  \n" + safe(L.answer_text(q)))
-
-                if not focus and attempts == len(questions):
-                    st.caption(
-                        f"Quiz complete · {correct} of {attempts} correct. Review any misses in Review."
-                    )
-                pending = [n for n in indices if str(n) not in item["results"]]
-                if pending and st.button(
-                    "Next question", icon=":material/arrow_forward:", icon_position="right"
-                ):
-                    s[position] = next((n for n in pending if n > i), pending[0])
-                    st.rerun()
 
 
 def _celebrate():
@@ -223,7 +107,14 @@ def lesson():
             _options(item)
     pages = reading.chapters(item["material"]["explanation"])
     minutes = max(1, ceil(len(item["material"]["explanation"].split()) / 185))
-    hero(item["subject"], item["title"], "", tags=(item["mode"], item["level"], f"{minutes} min read"))
+    default = "Quiz" if item["mode"] == "Exam Mode" else "Lesson"
+    show_quiz = s.get("next_tab", s.get("lesson_tab", default)) == "Quiz"
+    if show_quiz:
+        hero(f"Quiz · {item['level']}", item["title"], "", quiz=True)
+    else:
+        hero(
+            item["subject"], item["title"], "", tags=(item["mode"], item["level"], f"{minutes} min read")
+        )
     if item.get("passages"):
         with st.expander("Check source excerpts", icon=":material/fact_check:"):
             st.caption("Check generated citations against the selected text.")
@@ -245,11 +136,11 @@ def lesson():
         key="lesson_tab",
         width="stretch",
         required=True,
-        default="Quiz" if item["mode"] == "Exam Mode" else "Lesson",
+        default=default,
         label_visibility="collapsed",
     )
     if tab == "Quiz":
-        _quiz(item)
+        quiz(item, _celebrate)
     elif tab == "Notes":
         with st.form("notes_" + item["id"]):
             notes = st.text_area(

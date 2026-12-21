@@ -17,6 +17,8 @@ Choose **Explore the demo**. Open **Binary search**, turn on **Recall mode**, an
 | Desk | Start from a topic, speech, an image, a text PDF, TXT or Markdown. Choose Learn, Revision or Exam mode. |
 | Guided reader | Resume at your last section, jump through the outline, or test your memory with the lesson hidden. |
 | Focus timer | Choose a 5, 15, 25 or 45 minute session from the sidebar. The countdown runs in your tab. |
+| Quiz | Choose a round length under **Quiz settings**, shuffle the deck, retry misses or show all answers for revision. Each check updates the saved grade and review date. Round order is session-only. |
+| Appearance | Pick Aurora, Lagoon or Sunset in the sidebar. Adjust the sky glow or reduce motion. |
 | Library | Organize lessons by subject, search notes and conversations, mark favorites, export text or PDF. |
 | Review | Practice missed questions, write your own flashcards and rate recall. |
 | Planner | Set exam dates and a daily card budget. Download a seven-day calendar file. |
@@ -43,6 +45,7 @@ For a separate development environment, copy [.streamlit/secrets.example.toml](.
 ruff check .
 ruff format --check .
 python -m pytest -q
+node --test tests/voice.test.mjs  # Node 22.12+ for browser speech event tests
 ```
 
 Tests use simulated identities, HTTP transports and model replies. They exercise the real Streamlit widgets and Supabase client without sending study data to external services.
@@ -52,7 +55,8 @@ Tests use simulated identities, HTTP transports and model replies. They exercise
 - [Session boundary](frontend/session.py) separates guest data from authenticated sessions and reports sync failures.
 - [Learning engine](backend/learning.py) schedules recall at 1, 3, 7, 14, 30 and 60 days. Repeating a correct answer on the same day cannot accelerate the schedule. The [planner](backend/planner.py) budgets upcoming work in UTC.
 - [Source processing](backend/sources.py) ranks overlapping excerpts locally, preserving page or block references. Local practice produces extractive summaries and fill-in-the-gap questions. AI mode can discuss retrieved passages and analyze images.
-- [AI gateway](backend/ai_handler.py) routes explicit requests through [OpenRouter's free model pool](https://openrouter.ai/docs/guides/routing/routers/free-router) with [zero price caps](https://openrouter.ai/docs/guides/routing/provider-selection). No paid fallback or model requests on page navigation. The pool and quotas change, so voice and vision depend on available compatible models.
+- [AI gateway](backend/ai_handler.py) routes explicit requests through [OpenRouter's free model pool](https://openrouter.ai/docs/guides/routing/routers/free-router) with [zero price caps](https://openrouter.ai/docs/guides/routing/provider-selection). No paid fallback or model requests on page navigation. Image analysis depends on compatible free models.
+- [Dictation](frontend/voice.js) uses the [browser speech API](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition). Audio may be sent to the browser's recognition provider. Only confirmed text enters the topic field. If unavailable, use keyboard dictation in the same field. No OpenRouter audio request is made.
 - [Persistence](utils/storage.py) uses encrypted, per-account snapshots with optimistic concurrency. The first load imports previous topics, favorites and streaks without updating the original row.
 
 ## Limits
