@@ -1,14 +1,24 @@
-# Keep Streamlit Components v2 support for dictation and the focus timer.
+# Streamlit Components v2 powers the exam countdown, focus timer and dictation.
 streamlit[auth]==1.68.0
 Authlib==1.9.12
+
+# Free model requests and environment configuration
 requests==2.34.2
 python-dotenv==1.2.4
+
+# Document export
 fpdf2==2.9.0
 reportlab==5.1.3
+
+# Workspace sync and validation
 supabase==2.34.3
 # Workspace sync imports APIError directly. Keep this aligned with Supabase.
 postgrest==2.34.3
 pydantic==2.14.4
+
+# Source extraction
 pypdf==6.21.4
 Pillow==13.0.0
+
+# Workspace encryption
 cryptography==49.0.0
