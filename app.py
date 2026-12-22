@@ -11,6 +11,7 @@ from frontend import (
     planning,
     practice,
     printing,
+    research,
     session,
     studio,
     styles,
@@ -23,8 +24,8 @@ st.set_page_config(
     initial_sidebar_state="auto",
     menu_items={
         "About": (
-            "### StudyVerse 3.0\n\n"
-            "Start a guided session on **Desk** or open **Progress → Focus** to review weak spots. "
+            "### StudyVerse 3.1\n\n"
+            "Open **Sources** to study up to four documents with cited excerpts and local practice. "
             "Voice input uses browser dictation. Only confirmed text enters the topic field.\n\n"
             "AI explanations and automatic grades can be inaccurate. Check your course materials."
         )
@@ -37,6 +38,7 @@ session.sync_status()
 
 pages = {
     "Desk": components.desk,
+    "Sources": research.workspace,
     "Library": components.library,
     "Transfer": packs.transfer_page,
     "Builder": cards.builder,

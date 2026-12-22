@@ -627,3 +627,10 @@
     .sv-route li div{display:flex;flex-wrap:wrap;flex:1;justify-content:space-between;gap:.2rem}
     .sv-route li b{min-width:1.8rem;min-height:1.8rem}
 }
+
+.sv-docs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.7rem}
+.sv-docs>div{display:flex;align-items:center;gap:.7rem;border:1px solid var(--border);background:linear-gradient(110deg,var(--soft),var(--glass));padding:.8rem;border-radius:16px;overflow-wrap:anywhere}
+.sv-docs b{padding:.4rem .65rem;border-radius:10px;background:#9b83ee30}
+.sv-docs>div:nth-child(even) b{background:#48d5af30}
+.stMain .sv-quote{margin:0;padding:.9rem 1.15rem;border-left:3px solid var(--iris);border-radius:0 14px 14px 0;background:var(--soft);color:inherit;overflow-wrap:anywhere;line-height:1.7}
+.stMain .st-key-sourceUpload{background:linear-gradient(120deg,var(--glass),var(--soft))}

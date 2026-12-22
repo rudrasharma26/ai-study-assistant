@@ -216,6 +216,8 @@ def desk():
         ]
     )
     coach.desk()
+    if st.button("Study multiple documents", icon=":material/folder_open:", width="stretch"):
+        navigate("Sources")
     if not s.demo:
         _composer()
     if lessons:

@@ -1,12 +1,23 @@
 # StudyVerse
 
-**3.0 · Adaptive daily sessions and targeted practice**
+**3.1 · Multi-document study and cited notes**
 
 [Open StudyVerse](https://studyverse.streamlit.app/) · [Release checks](https://github.com/rudrasharma26/ai-study-assistant/actions/workflows/checks.yml) · [Deployment guide](docs/operations.md)
 
 StudyVerse turns a question, a PDF or a set of notes into a lesson and a practice plan. Quiz results guide what you revisit, exam dates guide when you study, and the mistake notebook keeps track of what you changed after a wrong answer.
 
 ![StudyVerse observatory at sunset](frontend/horizon.svg)
+
+## Study several documents
+
+1. [Explore the demo](https://studyverse.streamlit.app/) and open **Sources → Try sample notes**. Alternatively, upload up to four PDFs, TXT or Markdown files and choose **Read documents**.
+2. Review the summary for each document. Select **carbon** under **Words in common** or enter **How does photosynthesis affect carbon dioxide?** and press Enter.
+3. Expand a citation such as **D2 · block 1** to read nearby text. D1 and D2 follow the displayed file order. PDF references use page numbers and text references use 3,000-character blocks.
+4. **Download cited notes** or **Save as lesson** to keep the selection and practice with fill-in-the-gap questions. Clear the question to save the broader summary.
+
+Sources ranks sentences on the app server using recurring words and query overlap. It shows excerpts with normalized whitespace and can miss synonyms, incomplete sentences and text across block boundaries. A match alone does not establish that a claim is true. It makes no AI requests.
+
+The combined limit is 8 MB. Each PDF can have up to 40 pages with selectable text. Extraction keeps up to 12,000 characters per page. TXT and Markdown files accept up to 120,000 characters each. Leaving Sources clears the working set. Saved lessons, downloads and study packs include selected quotes and document numbers, so review them before sharing. Keep your own mapping of document numbers to filenames.
 
 ## Try a guided session
 
@@ -141,6 +152,7 @@ Open **Planner → Study days** to save your daily limit and weekly rest days. S
 | Area | Workflow |
 | --- | --- |
 | Desk | Start a guided session or a daily mix. Create a lesson from a topic, speech, an image, a text PDF, TXT or Markdown. Choose Learn, Revision or Exam mode. |
+| Sources | Compare documents, check cited excerpts and save selected passages as practice. |
 | Guided reader | Resume at your last section, jump through the outline, or test your memory with the lesson hidden. |
 | Focus timer | Choose a 5, 15, 25 or 45 minute session from the sidebar. The countdown runs in your tab. |
 | Quiz | Choose a round length under **Quiz settings**, shuffle the deck, retry misses or show all answers for revision. Each check updates the saved grade and review date. Round order is session-only. |
@@ -186,6 +198,7 @@ Tests use simulated identities, HTTP transports and model replies. They exercise
 
 The Streamlit interface delegates scheduling, grading and persistence to separate Python modules. The notebook and planner use the same lesson IDs and question indices as Practice, so a retry updates the original question.
 
+- [Multi-document study](backend/research.py) ranks each document independently and keeps each excerpt tied to its page or text block.
 - [Daily coach](backend/coach.py) ranks due cards and builds a bounded session. The [session interface](frontend/coach.py) uses existing practice drafts, mistake records and lesson content.
 - [Printable exams](backend/worksheets.py) render a single ordered selection into separate question and solution files. The [paper builder](frontend/printing.py) keeps downloads in the active session.
 - [Recovery comparison](backend/recovery.py) compares lessons by ID. Switching copies requires a fresh read and an unchanged preview.

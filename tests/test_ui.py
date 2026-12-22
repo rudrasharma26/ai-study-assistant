@@ -772,3 +772,43 @@ def test_personalized_recap_uses_saved_correction():
     click(app, "Start session")
     assert any("missing fact" in e.value for e in app.markdown)
     assert any(e.value == "Recall before checking." for e in app.text)
+
+
+def test_sources_sample_and_saved_practice():
+    from backend import transfer
+
+    app = start()
+    for action in ("Explore the demo", "Study multiple documents", "Try sample notes"):
+        click(app, action)
+    click(app, "carbon")
+    assert app.text_input(key="source_question").value == "carbon"
+    click(app, "Reset search")
+    app.text_input(key="source_question").input("carbon dioxide").run()
+    assert not app.exception
+    assert any("D2 · block 1" in e.label for e in app.expander)
+    app.text_input(key="source_title").input("Carbon cycle")
+    click(app, "Save as lesson")
+    assert "source_docs" not in app.session_state
+    lesson = app.session_state["book"]["lessons"][0]
+    assert lesson["title"] == "Carbon cycle" and lesson["material"]["quiz"]
+    assert "D1 · block 1" in lesson["material"]["summary"]
+    assert b"Plants.txt" not in transfer.export_pack([lesson])
+    click(app, "Open")
+    assert not app.exception
+
+
+def test_upload_sources_invalidates_old_results():
+    app = start()
+    click(app, "Explore the demo")
+    click(app, "Sources")
+    app.file_uploader[0].upload(
+        "Private.txt", b"The sun powers the process of photosynthesis.", "text/plain"
+    ).run()
+    click(app, "Read documents")
+    assert "source_docs" in app.session_state
+    app.text_input(key="source_question").input("Neptune").run()
+    assert not app.exception and not any(b.label == "Save as lesson" for b in app.button)
+    app.file_uploader[0].upload(
+        "Other.md", b"Notes from an entirely different chapter.", "text/markdown"
+    ).run()
+    assert "source_docs" not in app.session_state and not app.exception

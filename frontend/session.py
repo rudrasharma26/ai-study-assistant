@@ -81,6 +81,9 @@ def changed(message=""):
 
 
 def navigate(page, lesson_id=None):
+    if page != "Sources":
+        s.pop("source_docs", None)
+        s.pop("source_terms", None)
     if page != "Print":
         s.pop("print_set", None)
     s.page = page
@@ -328,6 +331,7 @@ def sidebar():
         pages = {
             "Desk": "space_dashboard",
             "Library": "library_books",
+            "Sources": "source",
             "Practice": "quiz",
             "Review": "style",
             "Mistakes": "auto_stories",

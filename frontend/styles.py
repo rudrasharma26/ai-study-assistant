@@ -111,7 +111,7 @@ def inject():
     )
     large = (
         """.stMain :is(.st-key-reader,.st-key-testCard) [data-testid=stMarkdownContainer] :is(p,li,td,th),
-.stMain .sv-print-preview :is(strong,li), .stMain .sv-flip li, .stMain .sv-focus p {
+.stMain .sv-print-preview :is(strong,li), .stMain .sv-flip li, .stMain .sv-quote, .stMain .sv-focus p {
     font-size:1.25rem!important;line-height:1.75;overflow-wrap:anywhere}
 .stMain .st-key-reader .st-key-readingBody{max-width:65ch}
 .stMain .st-key-testCard h3{font-size:1.8rem}
