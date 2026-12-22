@@ -581,3 +581,49 @@
     .stMain .sv-stats:has(>div:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){.stApp *,.stApp *:before,.stApp *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Daily coaching and checkpoints */
+.stMain :is(.st-key-coachPanel,.st-key-coachResult) {
+    padding:clamp(1.05rem,2vw,1.7rem);border-radius:23px;overflow-wrap:anywhere;
+    background:radial-gradient(ellipse at 0% 0%,color-mix(in srgb,var(--iris) 12%,transparent),transparent 67%),
+        linear-gradient(112deg,var(--glass),var(--soft) 70%,#36cdb615);
+    border:1px solid color-mix(in srgb,var(--iris) 22%,var(--border));box-shadow:var(--edge);
+}
+.st-key-coachPanel .sv-label{font-size:.82rem}
+.stMain .st-key-coachMinutes button[aria-checked=true]{background:var(--action)!important;color:white!important}
+.stMain .st-key-coachMinutes button[aria-checked=true] p{color:white!important}
+.sv-focus{display:flex;align-items:center;gap:1.1rem}
+.stMain .sv-focus h3{margin:0;padding:0;font-size:clamp(1.3rem,2vw,1.7rem);letter-spacing:-.04em;line-height:1.22;overflow-wrap:anywhere}
+.stMain .sv-focus p{margin:.22rem 0 0;line-height:1.5;color:var(--muted)}
+.sv-compass{position:relative;width:65px;height:65px;flex:none;display:grid;place-items:center;color:#c3fff6;
+    border-radius:50%;background:radial-gradient(ellipse at 72% 23%,#9378ed,#44398c 55%,#25255b);
+    box-shadow:inset 0 0 0 1px #ecdfff55,inset 0 0 14px #b7c6ff55,0 7px 18px #5037da29}
+.sv-compass b{line-height:1;font-size:2rem;text-shadow:0 0 9px #4bfff8;transform:rotate(14deg)}
+.sv-compass i{position:absolute;inset:8px;border-radius:50%;border:1px dashed #bfeaffaa;transition:transform .55s}
+.sv-compass i:after{content:"";position:absolute;top:2px;right:5px;width:7px;height:7px;border-radius:50%;background:#ffda8d;box-shadow:0 0 7px #ff9c63}
+.st-key-coachPanel:hover .sv-compass i{transform:rotate(44deg)}
+.stMain ol.sv-route{display:flex;gap:.7rem;list-style:none;padding:0;margin:0}
+.stMain .sv-route li{flex:1;display:flex;gap:.8rem;align-items:center;border:1px solid var(--border);
+    border-radius:15px;padding:.76rem 1rem;margin:0;background:var(--glass)}
+.sv-route li b{display:grid;place-items:center;min-width:2.15rem;min-height:2.15rem;background:#9684ec22;font-size:.88rem;border-radius:11px}
+.sv-route li:nth-child(2) b{background:#45d7b825}
+.sv-route li:last-child b{background:#f59d5125}
+.sv-route li strong,.sv-route li span{display:block;line-height:1.4}
+.sv-route li span{font-size:.88rem;color:var(--muted)}
+.stMain .sv-route li.active{border-color:var(--iris);box-shadow:inset 0 -3px var(--iris);background:var(--soft)}
+@media(max-width:880px){
+    .stMain .sv-route li{flex-direction:column;text-align:center;gap:.4rem;padding:.68rem .25rem}
+    .stMain ol.sv-route{gap:.32rem}
+    .sv-route li strong,.sv-route li span{font-size:.82rem}
+    .sv-compass{width:46px;height:46px}
+    .sv-compass b{font-size:1.4rem}
+    .sv-compass i{inset:5px}
+    .sv-focus{gap:.7rem;align-items:flex-start}
+    .stMain .st-key-coachMinutes button{min-height:44px}
+}
+@media(max-width:414px){
+    .stMain ol.sv-route{flex-direction:column}
+    .stMain .sv-route li{flex-direction:row;gap:.54rem;text-align:left;padding:.38rem .6rem}
+    .sv-route li div{display:flex;flex-wrap:wrap;flex:1;justify-content:space-between;gap:.2rem}
+    .sv-route li b{min-width:1.8rem;min-height:1.8rem}
+}

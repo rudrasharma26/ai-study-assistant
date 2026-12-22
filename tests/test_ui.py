@@ -725,3 +725,50 @@ def test_unicode_worksheet_fallback():
     assert {b.label for b in a.get("download_button")} >= {"Worksheet · HTML", "Answer key · HTML"}
     next(w for w in a.toggle if w.label == "Missed or partial answers only").set_value(True).run()
     assert not a.exception and "print_set" not in a.session_state
+
+
+def test_guided_checkpoint_and_focus_retry():
+    app = start()
+    click(app, "Explore the demo")
+    app.segmented_control(key="coachMinutes").select(5).run()
+    click(app, "Start session")
+    book = app.session_state["book"]
+    paper = book["paper"]
+    assert len(paper["cards"]) == 2 and len(paper["guide"]["warmup"]) == 1
+    click(app, "Start recall")
+    click(app, "Save and exit")
+    click(app, "Resume test")
+    next(t for t in app.toggle if t.label == "Reveal answer").set_value(True).run()
+    click(app, "Start checkpoint")
+    assert not book["activity"]
+    app.radio[0].set_value("A")
+    app.segmented_control[0].select("Sure")
+    click(app, "Save and continue")
+    app.text_area[0].input("7")
+    click(app, "Save and continue")
+    click(app, "Submit test")
+    assert paper["phase"] == "complete"
+    assert book["activity"][learning.today().isoformat()]["answers"] == 2
+    click(app, "Back to desk")
+    assert app.segmented_control(key="coachMinutes").value == 5
+    click(app, "Progress")
+    app.segmented_control(key="progress_view").select("Focus").run()
+    assert not app.exception
+    click(app, "Practice weak spots")
+    assert len(book["paper"]["cards"]) == 1 and book["paper"]["cards"][0]["index"] == 0
+    click(app, "Progress")
+    app.segmented_control(key="progress_view").select("Focus").run()
+    assert not any(b.label == "Practice weak spots" for b in app.button)
+
+
+def test_personalized_recap_uses_saved_correction():
+    app = start()
+    click(app, "Explore the demo")
+    book = app.session_state["book"]
+    item = book["lessons"][1]
+    learning.record_answer(book, item, 0, "partial", learning.today())
+    item["mistakes"]["0"].update(reason="Forgot a fact", note="Recall before checking.")
+    app.run()
+    click(app, "Start session")
+    assert any("missing fact" in e.value for e in app.markdown)
+    assert any(e.value == "Recall before checking." for e in app.text)

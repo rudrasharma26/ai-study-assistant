@@ -1,6 +1,6 @@
 # StudyVerse
 
-**2.9 · Printable exams, reading controls and workspace recovery**
+**3.0 · Adaptive daily sessions and targeted practice**
 
 [Open StudyVerse](https://studyverse.streamlit.app/) · [Release checks](https://github.com/rudrasharma26/ai-study-assistant/actions/workflows/checks.yml) · [Deployment guide](docs/operations.md)
 
@@ -8,9 +8,33 @@ StudyVerse turns a question, a PDF or a set of notes into a lesson and a practic
 
 ![StudyVerse observatory at sunset](frontend/horizon.svg)
 
+## Try a guided session
+
+1. [Open StudyVerse](https://studyverse.streamlit.app/) and choose **Explore the demo**. On the Desk, select **5 min**. The demo has a computer science exam in five days.
+2. Open **Why this plan?** to see the checkpoint topics. Choose **Start session** and explain the main idea before revealing the recap.
+3. Select **Start recall** and try the warm-up from memory. Reveal the answer, then choose **Start checkpoint**. The warm-up and checkpoint use different question IDs.
+4. To test adaptation, choose **A** on the binary search question, mark **Sure** and save. Enter **7** on the second question and submit. Only the two graded answers count toward the goal.
+5. Choose **Back to desk**. The plan now highlights a confident miss. Open **Progress → Focus → Practice weak spots**, retry with **B**, then submit. Return to **Focus** to see the corrected answer.
+
+Use **Save and exit** to pause a guided session. **Resume test** returns to the same step. Demo work stays in that browser session. Signed-in work uses the existing encrypted practice draft.
+
+### How the plan adapts
+
+The coach uses your workspace on the app server. It makes no AI requests. Only questions due today or earlier qualify. Exams today or tomorrow take priority, followed by misses, confidence, repeated mistakes, upcoming exams and review history. It reserves the first ranked question for the checkpoint. A previous mistake can bring up a reflection prompt, your correction and a relevant lesson section.
+
+| Time available | Warm-ups, up to | Graded questions, up to |
+| --- | ---: | ---: |
+| 5 minutes | 1 | 2 |
+| 10 minutes | 2 | 5 |
+| 20 minutes | 3 | 10 |
+
+Times are estimates. The plan respects rest days, the remaining planner capacity and the daily practice goal. If the focus lesson has no other eligible questions, recall is skipped. Warm-ups leave grades and review dates alone. **Daily mix** remains a separate option. Manual retries from **Focus** can include correct guesses before their due date.
+
+The focus report uses the latest grade for each attempted question. A correction means a previously missed question was answered correctly. These counts describe practice history and do not predict an exam score.
+
 ## Print a practice exam
 
-This release combines the 2.8 paper builder and the 2.9 accessibility and recovery updates. Both work without model credits.
+The paper builder, reading controls and workspace recovery work without model credits.
 
 1. Choose **Explore the demo → Practice → Printable exam**. Finish any active test first.
 2. Use the first five questions or choose up to 20 in print order. Filter by subject, question type or missed and partial answers. Shuffle if you want a different order.
@@ -116,7 +140,7 @@ Open **Planner → Study days** to save your daily limit and weekly rest days. S
 
 | Area | Workflow |
 | --- | --- |
-| Desk | Start from a topic, speech, an image, a text PDF, TXT or Markdown. Choose Learn, Revision or Exam mode. |
+| Desk | Start a guided session or a daily mix. Create a lesson from a topic, speech, an image, a text PDF, TXT or Markdown. Choose Learn, Revision or Exam mode. |
 | Guided reader | Resume at your last section, jump through the outline, or test your memory with the lesson hidden. |
 | Focus timer | Choose a 5, 15, 25 or 45 minute session from the sidebar. The countdown runs in your tab. |
 | Quiz | Choose a round length under **Quiz settings**, shuffle the deck, retry misses or show all answers for revision. Each check updates the saved grade and review date. Round order is session-only. |
@@ -126,7 +150,7 @@ Open **Planner → Study days** to save your daily limit and weekly rest days. S
 | Mistakes | Track repeat misses, write corrections, retry selected questions and revisit recovered answers. |
 | Review | Practice missed questions, write your own flashcards and rate recall. |
 | Planner | Set exam dates and a daily card budget. Download a seven-day calendar file. |
-| Progress | Check weekly activity, compare confidence with accuracy and retry specific questions. Change the daily practice goal in Account. |
+| Progress | Find weak spots by lesson, retry mistakes and guesses, check weekly activity and compare confidence with accuracy. Change the daily practice goal in Account. |
 | Compare | Generate a side-by-side explanation, decision guide and export. |
 
 ## Wider beta
@@ -162,6 +186,7 @@ Tests use simulated identities, HTTP transports and model replies. They exercise
 
 The Streamlit interface delegates scheduling, grading and persistence to separate Python modules. The notebook and planner use the same lesson IDs and question indices as Practice, so a retry updates the original question.
 
+- [Daily coach](backend/coach.py) ranks due cards and builds a bounded session. The [session interface](frontend/coach.py) uses existing practice drafts, mistake records and lesson content.
 - [Printable exams](backend/worksheets.py) render a single ordered selection into separate question and solution files. The [paper builder](frontend/printing.py) keeps downloads in the active session.
 - [Recovery comparison](backend/recovery.py) compares lessons by ID. Switching copies requires a fresh read and an unchanged preview.
 - [Deck builder](backend/decks.py) checks pasted pairs and builds regular lessons with stable answer keys. The [card player](frontend/cards.py) passes marked question references to the existing practice engine.

@@ -100,6 +100,10 @@ def forget_lesson(book, lesson_id):
         if not paper:
             continue
         cards = paper["cards"]
+        # Warm-ups reference the lead lesson. Remove the entire guide if that
+        # lesson disappears, keeping any unrelated checkpoint responses.
+        if paper.get("guide") and cards[0]["lesson"] == lesson_id:
+            del paper["guide"]
         if not any(c["lesson"] == lesson_id for c in cards):
             continue
         if name == "last_paper":
@@ -110,13 +114,14 @@ def forget_lesson(book, lesson_id):
             del book[name]
         else:
             paper["step"] = 0
-            if paper["phase"] == "answer":
+            if paper["phase"] == "answer" and "guide" not in paper:
                 paper["phase"] = "check"
 
 
 def respond(book, value, flagged, *, pause=False, confidence=None):
     paper = book["paper"]
-    if paper["phase"] != "answer":
+    guide = paper.get("guide")
+    if paper["phase"] != "answer" or (guide and guide["step"] < len(guide["warmup"])):
         raise ValueError("This paper is not accepting answers.")
     cards, i = paper["cards"], paper["step"]
     card = cards[i]

@@ -7,6 +7,7 @@ import streamlit as st
 from backend import confidence, exams
 from backend import learning as L
 from backend.reading import goal
+from frontend import coach
 from frontend import confidence as insight
 from frontend.components import safe
 from frontend.session import changed, navigate, open_mistake, s, save, start_paper
@@ -241,6 +242,8 @@ def _results(paper, bank):
     st.html(f"""<div class="sv-result"><div class="sv-ring" style="--fill:{100 * score / len(cards)}%"><b>{score}/{len(cards)}</b></div>
         <div><div class="sv-label">{escape(paper["title"])} · {paper["date"]}</div>
         <strong>{caption}</strong><span>Only fully correct answers count toward this score.</span></div></div>""")
+    if "guide" in paper:
+        coach.result(paper)
     with st.container(horizontal=True):
         if misses and st.button("Retry missed", icon=":material/replay:", type="primary"):
             start_paper(misses, "Retry")
@@ -340,7 +343,9 @@ def studio():
             _builder()
         return
     actions = {"answer": _answer, "check": _check, "mark": _mark}
-    actions[paper["phase"]](paper, exams.bank(s.book))
+    bank = exams.bank(s.book)
+    if "guide" not in paper or not coach.guided(paper, bank, safe):
+        actions[paper["phase"]](paper, bank)
     with st.popover("Discard test", icon=":material/delete:", type="tertiary"):
         st.caption("Discard this unfinished test and all its answers? Your previous scores will stay.")
         if st.button("Discard unfinished test"):

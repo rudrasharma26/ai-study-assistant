@@ -9,7 +9,7 @@ import streamlit as st
 from backend import ai_handler as ai
 from backend import exams, reading
 from backend import learning as L
-from frontend import confidence
+from frontend import coach, confidence
 from frontend.components import safe
 from frontend.quiz import quiz
 from frontend.session import changed, navigate, s, save
@@ -359,13 +359,16 @@ def progress():
     )
     view = st.segmented_control(
         "Progress view",
-        ["Overview", "Confidence"],
+        ["Overview", "Confidence", "Focus"],
         key="progress_view",
         required=True,
         default=None if "progress_view" in s else "Overview",
         width="stretch",
         label_visibility="collapsed",
     )
+    if view == "Focus":
+        coach.focus_report()
+        return
     if view == "Confidence":
         confidence.dashboard()
         return

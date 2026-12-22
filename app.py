@@ -23,8 +23,8 @@ st.set_page_config(
     initial_sidebar_state="auto",
     menu_items={
         "About": (
-            "### StudyVerse 2.9\n\n"
-            "Open **Practice** for printable exams with separate keys. Compare local and cloud work if sync pauses. "
+            "### StudyVerse 3.0\n\n"
+            "Start a guided session on **Desk** or open **Progress → Focus** to review weak spots. "
             "Voice input uses browser dictation. Only confirmed text enters the topic field.\n\n"
             "AI explanations and automatic grades can be inaccurate. Check your course materials."
         )

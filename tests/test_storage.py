@@ -201,3 +201,22 @@ def test_note_reopens_in_fresh_ui_session(database, monkeypatch):
             next(b for b in app.button if b.label == "Save notes").click().run()
             assert not app.exception and not app.session_state["pending"]
             assert "My saved explanation" not in str(rows)
+
+
+def test_encrypted_guided_session_resumes_at_recall(database):
+    from backend import coach
+
+    db, rows = database
+    account = "guided@example.invalid"
+    store = WorkspaceStore(db, account, "testing")
+    book = store.load()
+    learning.add_lesson(
+        book, "My study session", "Inbox", "Learn Mode", "Beginner", examples.material("Binary search")
+    )
+    coach.start(book, learning.today(), 10)
+    coach.advance(book["paper"])
+    store.save(book)
+    assert "My study session" not in str(rows)
+    restored = WorkspaceStore(db, account, "testing").load()
+    assert restored == book
+    assert restored["paper"]["guide"]["step"] == 0 and not restored["activity"]
