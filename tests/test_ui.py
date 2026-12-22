@@ -913,3 +913,38 @@ def test_orbit_remix_and_deleted_card():
     a.session_state["book"]["lessons"] = []
     a.run()
     assert not a.exception and "orbit" not in a.session_state
+
+
+def test_daily_orbit_result_remix_and_midnight(monkeypatch):
+    from copy import deepcopy
+    from datetime import date
+
+    day = date(2026, 12, 31)
+    monkeypatch.setattr(learning, "today", lambda: day)
+    a = start()
+    click(a, "Explore the demo")
+    original = deepcopy(a.session_state["book"])
+    click(a, "Daily Orbit")
+    click(a, "Play Daily Orbit · 5 pairs")
+    click(a, "Desk")
+    click(a, "Resume Orbit")
+    for turn in range(5):
+        game = a.session_state["orbit"]
+        click(a, "Choose " + chr(65 + game["choices"].index(game["queue"][0])))
+        click(a, "Next prompt" if turn < 4 else "See results")
+    saved = deepcopy(a.session_state["book"])
+    assert saved["daily_orbit"]["perfect"] == 1
+    assert {k: v for k, v in saved.items() if k != "daily_orbit"} == original
+    assert "★★★★★" in a.code[0].value
+    click(a, "Remix same cards")
+    assert "daily" not in a.session_state["orbit"]
+    click(a, "Change round")
+    assert not any(b.label.startswith("Play Daily Orbit") for b in a.button)
+    assert saved == a.session_state["book"]
+    day = date(2027, 1, 1)
+    a.run()
+    click(a, "Play Daily Orbit · 5 pairs")
+    day = date(2027, 1, 2)
+    a.run()
+    assert not a.exception and "daily" not in a.session_state["orbit"]
+    assert saved["daily_orbit"] == a.session_state["book"]["daily_orbit"]

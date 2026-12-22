@@ -1,6 +1,6 @@
 # StudyVerse
 
-**3.4 · Orbit Match**
+**3.5 · Daily Orbit and personal bests**
 
 [Open StudyVerse](https://studyverse.streamlit.app/) · [Release checks](https://github.com/rudrasharma26/ai-study-assistant/actions/workflows/checks.yml) · [Deployment guide](docs/operations.md)
 
@@ -8,13 +8,23 @@ StudyVerse turns a question, a PDF or a set of notes into a lesson and a practic
 
 ![StudyVerse observatory at sunset](frontend/horizon.svg)
 
+## Try Daily Orbit
+
+1. Open **Explore the demo → Desk → Daily Orbit**. Choose **Play Daily Orbit** to draw up to five short pairs across lessons. The same date and unchanged library give you the same challenge.
+2. Match each prompt. Your first finish of the UTC day counts, even if you needed retries. The result shows first-try matches, picks and your longest combo. Copy the text or choose **Download scorecard** for an illustrated SVG you can open in a browser. It contains no name, questions or answers.
+3. Choose **Change round** to see the last seven days and personal bests. A full star marks a perfect day, a sparkle marks a finish with retries, and a dash marks no finish. **Remix same cards** starts free play and leaves your record intact.
+
+Daily Orbit needs at least two eligible pairs. You can leave and resume a round within the tab. At 00:00 UTC, an unfinished challenge becomes free play. Missing a day resets your current run and keeps your best run, highest combo and total perfect days.
+
+Daily results sync with your workspace when connected. Only the latest seven days of scores and summary counters are kept, without card references. The demo lasts for the current session. Lesson imports do not transfer personal records. The challenge runs without AI calls and leaves XP, grades, study streak rules and review dates unchanged.
+
 ## Play Orbit Match
 
 1. Choose **Explore the demo → Rewards → Orbit Match** or open the game from the Practice test builder. Choose a subject and start with two to six pairs.
 2. Pick the answer that matches each prompt with a button or its number key. Each match lights a star. Consecutive matches build a combo. A miss shows the correct pair and returns the prompt to the queue. All choices stay available through the last match.
 3. Check your first-try score and best combo. **Remix same cards** shuffles the round. **Practice tricky cards** opens a graded test with only the prompts you missed.
 
-The game uses saved questions up to 260 characters and answers up to 120, skipping repeated wording and resolving multiple-choice letters to answer text. It runs in the current session without AI calls. A round leaves scores, XP and review dates alone. Finish an active test before playing. Only submitting a separate graded test records results.
+The game uses saved questions up to 260 characters and answers up to 120, skipping repeated wording and resolving multiple-choice letters to answer text. It runs in the current session without AI calls. A round leaves scores, XP and review dates alone. Finish an active test before playing. Only submitting a separate graded test records grades.
 
 ## Earn your first badge
 
@@ -193,7 +203,7 @@ Open **Planner → Study days** to save your daily limit and weekly rest days. S
 
 | Area | Workflow |
 | --- | --- |
-| Desk | Start a guided session or a daily mix. Create a lesson from a topic, speech, an image, a text PDF, TXT or Markdown. Choose Learn, Revision or Exam mode. |
+| Desk | Play Daily Orbit or resume a round. Start a guided session or a daily mix. Create a lesson from a topic, speech, an image, a text PDF, TXT or Markdown. Choose Learn, Revision or Exam mode. |
 | Sources | Compare documents, check cited excerpts and save selected passages as practice. |
 | Guided reader | Resume at your last section, jump through the outline, or test your memory with the lesson hidden. |
 | Focus timer | Choose a 5, 15, 25 or 45 minute session from the sidebar. The countdown runs in your tab. |

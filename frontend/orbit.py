@@ -1,12 +1,63 @@
 """Orbit Match uses a private session and never writes grades."""
 
+from datetime import timedelta
 from html import escape
 
 import streamlit as st
 
 from backend import exams, learning, orbit
-from frontend.session import navigate, s, start_paper
+from frontend.session import changed, navigate, s, start_paper
 from frontend.styles import NOVA, hero, label
+
+
+def _share(day, result):
+    st.code(orbit.scorecard(day, result), language=None)
+    st.download_button(
+        "Download scorecard",
+        orbit.score_image(day, result),
+        f"daily-orbit-{day.isoformat()}.svg",
+        "image/svg+xml",
+        icon=":material/download:",
+        on_click="ignore",
+    )
+
+
+def _daily_panel(bank, day):
+    stats = s.book.get("daily_orbit", {})
+    recent = stats.get("recent", {})
+    result = recent.get(day.isoformat())
+    days = []
+    for offset in range(6, -1, -1):
+        d = day - timedelta(days=offset)
+        entry = recent.get(d.isoformat())
+        mark = "★" if entry and entry["first"] == entry["size"] else "✦" if entry else "·"
+        status = f"{entry['first']}/{entry['size']}" if entry else "—"
+        days.append(
+            f'<div class="{"today" if d == day else ""}"><small>{d:%a}</small><b aria-hidden="true">{mark}</b><span>{status}</span></div>'
+        )
+    with st.container(key="dailyOrbit", border=True):
+        label(f"Daily Orbit · {day:%d %B}")
+        st.subheader("Today’s orbit is complete!" if result else "Light up today’s star", anchor=False)
+        st.html('<div class="sv-week-stars">' + "".join(days) + "</div>")
+        st.caption(
+            f"Current run {orbit.streak(s.book, day)} · Longest run {stats.get('longest', 0)} · Best combo {stats.get('combo', 0)}× · Perfect days {stats.get('perfect', 0)}"
+        )
+        if result:
+            _share(day, result)
+            st.caption(
+                "Copy your score above. It leaves out your name and cards. A new round opens at midnight UTC."
+            )
+        elif game := orbit.daily(bank, day):
+            st.caption(
+                "One result per UTC day. Your first completed round counts. Grades, XP and review dates stay unchanged."
+            )
+            if st.button(
+                f"Play Daily Orbit · {len(game['choices'])} pairs",
+                type="primary",
+                icon=":material/auto_awesome:",
+            ):
+                s.orbit = game
+                st.rerun()
 
 
 def _setup(bank):
@@ -16,12 +67,14 @@ def _setup(bank):
         "Match each prompt to an answer. Build a combo and bring every star home.",
         quiz=True,
     )
+    _daily_panel(bank, learning.today())
     if len(orbit.pool(bank)) < orbit.MIN_PAIRS:
         st.info("Add at least two different short cards to play. Try a starter lesson or build a deck.")
         if st.button("Open library"):
             navigate("Library")
         return
     with st.container(border=True):
+        label("Free play")
         subject = st.selectbox(
             "Play with", [None, *s.book["subjects"]], format_func=lambda x: x or "All subjects"
         )
@@ -102,6 +155,14 @@ def _finish(game, bank):
     st.write(
         f"{total - len(misses)} of {total} on the first try · Best combo {game['best']} · {game['turn']} picks"
     )
+    if game.get("daily"):
+        day = learning.today()
+        result = s.book.get("daily_orbit", {}).get("recent", {}).get(day.isoformat())
+        if result and game["daily"] == day.isoformat():
+            _share(day, result)
+            st.caption(
+                "Copy your score or remix the cards in free play. Your daily result is locked in."
+            )
     if misses:
         label("Worth revisiting")
         for ref in misses:
@@ -126,10 +187,20 @@ def page():
         s.pop("orbit")
         st.info("A card was removed. Choose a new round.")
         game = None
+    day = learning.today()
+    if game and game.get("daily") and game["daily"] != day.isoformat():
+        game.pop("daily")
+        st.info(
+            "A new UTC day started. Finish this round in free play or change rounds for today’s challenge."
+        )
     if not game:
         _setup(bank)
         return
     with st.container(key="matchBoard", border=True):
+        if game.get("daily"):
+            if orbit.record_daily(s.book, game, day):
+                changed("Daily Orbit complete!")
+            label("Daily Orbit · " + day.strftime("%d %B"))
         _board(game, bank)
     if st.button("Change round", icon=":material/restart_alt:", type="tertiary"):
         s.pop("orbit")

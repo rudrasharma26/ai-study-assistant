@@ -10,7 +10,7 @@ python-dotenv==1.2.4
 fpdf2==2.9.0
 reportlab==5.1.3
 
-# Workspace sync and validation. Orbit Match uses session state only.
+# Workspace sync and validation. Daily Orbit results use the existing workspace.
 supabase==2.34.3
 # Workspace sync imports APIError directly. Keep this aligned with Supabase.
 postgrest==2.34.3

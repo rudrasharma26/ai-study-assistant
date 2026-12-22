@@ -26,8 +26,8 @@ st.set_page_config(
     initial_sidebar_state="auto",
     menu_items={
         "About": (
-            "### StudyVerse 3.4\n\n"
-            "Open **Practice → Orbit Match** for a quick matching round with your own cards. "
+            "### StudyVerse 3.5\n\n"
+            "Open **Practice → Orbit Match** for Daily Orbit, personal bests and free play. "
             "Voice input uses browser dictation. Only confirmed text enters the topic field.\n\n"
             "AI explanations and automatic grades can be inaccurate. Check your course materials."
         )

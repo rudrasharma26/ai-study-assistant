@@ -8,7 +8,7 @@ import pytest
 from cryptography.fernet import InvalidToken
 from supabase import create_client
 
-from backend import examples, learning
+from backend import examples, exams, learning, orbit
 from utils.storage import Conflict, WorkspaceStore
 
 
@@ -222,3 +222,22 @@ def test_encrypted_guided_session_resumes_at_recall(database):
     restored = WorkspaceStore(db, account, "testing").load()
     assert restored == book
     assert restored["paper"]["guide"]["step"] == 0 and not restored["activity"]
+
+
+def test_daily_orbit_sync(database):
+    db, _ = database
+    email = "daily@example.invalid"
+    store = WorkspaceStore(db, email, "testing")
+    book = store.load()
+    learning.add_lesson(
+        book, "Binary search", "Inbox", "Learn Mode", "Beginner", examples.material("Binary search")
+    )
+    day = learning.today()
+    game = orbit.daily(exams.bank(book), day)
+    while game["queue"]:
+        orbit.choose(game, game["turn"], game["queue"][0])
+        game["feedback"] = None
+    assert orbit.record_daily(book, game, day)
+    store.save(book)
+    restored = WorkspaceStore(db, email, "testing").load()
+    assert restored == book and not orbit.record_daily(restored, game, day)

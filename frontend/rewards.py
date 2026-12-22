@@ -27,6 +27,11 @@ def strip():
             </div></div>""",
             width="stretch",
         )
+        if s.book["lessons"] and not s.book.get("paper"):
+            if st.button(
+                "Resume Orbit" if s.get("orbit") else "Daily Orbit", icon=":material/auto_awesome:"
+            ):
+                navigate("Orbit")
         if st.button("View rewards", icon=":material/emoji_events:"):
             navigate("Rewards")
 
