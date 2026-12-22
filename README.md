@@ -1,12 +1,36 @@
 # StudyVerse
 
-**3.1 · Multi-document study and cited notes**
+**3.2 · Timed mock exams and readiness reports**
 
 [Open StudyVerse](https://studyverse.streamlit.app/) · [Release checks](https://github.com/rudrasharma26/ai-study-assistant/actions/workflows/checks.yml) · [Deployment guide](docs/operations.md)
 
 StudyVerse turns a question, a PDF or a set of notes into a lesson and a practice plan. Quiz results guide what you revisit, exam dates guide when you study, and the mistake notebook keeps track of what you changed after a wrong answer.
 
 ![StudyVerse observatory at sunset](frontend/horizon.svg)
+
+## Try a timed mock exam
+
+1. [Explore the demo](https://studyverse.streamlit.app/) and open **Practice → Build a test**. Choose **Multiple choice** to try three demo questions.
+2. Check **Exam readiness** for the full filtered question bank. Choose the test size, enable **Timed exam** and set a time limit between 1 and 60 minutes. Untimed practice remains the default.
+3. Start the test. The countdown shows the time available per unanswered question. Use **Save and continue**, **Answer sheet** or **Save and exit** to record the current response. The clock keeps running when you leave.
+4. Submit early after answering every question or let the timer expire. Compare accuracy by format, elapsed time, average time per saved answer and unanswered questions. Retry missed questions without a timer. Recent results retain pace and scores for timed exams.
+
+### Timing and scoring
+
+The server checks the saved deadline. Save each answer before the deadline, allowing for network delay. Text still in an unsent form cannot count. If your browser sleeps or you leave Practice, the app processes expiry when you return. A signed-in session can reopen a synced draft on another device. The demo stays in one browser session.
+
+Unanswered questions score zero without changing earlier grades, review dates or daily activity. Written responses that need self-marking remain available after submission. Marking time is excluded from the pace report. The timer is a practice aid for individual study.
+
+### Reading the readiness report
+
+| Indicator | Evidence from the latest graded answer |
+| --- | --- |
+| On track | Correct, not due and no uncertainty recorded |
+| Review | Correct but due again or marked Guess or Unsure |
+| Missed / partial | Incorrect or partly correct |
+| Untested | No graded answer recorded |
+
+The report covers all matching questions before random selection. It describes your saved practice history and cannot predict an exam grade. No AI credits are needed.
 
 ## Study several documents
 
@@ -158,7 +182,7 @@ Open **Planner → Study days** to save your daily limit and weekly rest days. S
 | Quiz | Choose a round length under **Quiz settings**, shuffle the deck, retry misses or show all answers for revision. Each check updates the saved grade and review date. Round order is session-only. |
 | Appearance | Pick Aurora, Lagoon or Sunset in the sidebar. Adjust the sky glow or reduce motion. |
 | Library | Build flashcard decks, organize lessons by subject, search notes and conversations, mark favorites, export text or PDF. |
-| Practice | Combine subjects in a mock exam, flag answers, resume a saved test and export a correction sheet. |
+| Practice | Combine subjects in a timed or untimed mock exam, flag answers, resume a saved test and export a correction sheet. |
 | Mistakes | Track repeat misses, write corrections, retry selected questions and revisit recovered answers. |
 | Review | Practice missed questions, write your own flashcards and rate recall. |
 | Planner | Set exam dates and a daily card budget. Download a seven-day calendar file. |
@@ -189,7 +213,7 @@ For a separate development environment, copy [.streamlit/secrets.example.toml](.
 ruff check .
 ruff format --check .
 python -m pytest -q
-node --test tests/voice.test.mjs  # Node 22.12+ for browser speech event tests
+node --test tests/voice.test.mjs tests/countdown.test.mjs  # Node 22.12+
 ```
 
 Tests use simulated identities, HTTP transports and model replies. They exercise the real Streamlit widgets and Supabase client without sending study data to external services.

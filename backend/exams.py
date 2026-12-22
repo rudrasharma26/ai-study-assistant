@@ -2,10 +2,12 @@
 
 from collections import Counter
 from random import Random
+from time import time
 from uuid import uuid4
 
 from backend import learning as L
 
+DURATIONS = (1, 3, 5, 10, 15, 20, 30, 45, 60)
 LIMIT = 20
 HISTORY = 12
 
@@ -72,7 +74,9 @@ def shuffled(pool, count, rng=None):
     return result
 
 
-def start(book, refs, title):
+def start(book, refs, title, *, minutes=None):
+    if minutes is not None and minutes not in DURATIONS:
+        raise ValueError("Choose a supported time limit.")
     if book.get("paper"):
         raise ValueError("Finish or discard your current practice first.")
     available = bank(book)
@@ -87,6 +91,24 @@ def start(book, refs, title):
             {"lesson": lesson, "index": index, "answer": "", "flagged": False} for lesson, index in refs
         ],
     }
+
+    if minutes is not None:
+        seconds = minutes * 60
+        book["paper"]["timer"] = {"limit": seconds, "deadline": time() + seconds}
+
+
+def remaining(paper):
+    """The browser displays the countdown. Only the server can accept an answer."""
+    timer = paper["timer"]
+    return max(0, min(timer["limit"], timer["deadline"] - time()))
+
+
+def expire(book):
+    paper = book["paper"]
+    if paper["phase"] in ("answer", "check") and "timer" in paper and remaining(paper) == 0:
+        submit(book)
+        return True
+    return False
 
 
 def reference(card):
@@ -123,6 +145,8 @@ def respond(book, value, flagged, *, pause=False, confidence=None):
     guide = paper.get("guide")
     if paper["phase"] != "answer" or (guide and guide["step"] < len(guide["warmup"])):
         raise ValueError("This paper is not accepting answers.")
+    if expire(book):
+        return False
     cards, i = paper["cards"], paper["step"]
     card = cards[i]
     q = bank(book)[reference(card)][1]
@@ -142,15 +166,26 @@ def respond(book, value, flagged, *, pause=False, confidence=None):
             paper["phase"] = "check"
         else:
             paper["step"] = following
+    return True
 
 
 def submit(book):
     """Lock answers before revealing any reference material."""
     paper = book["paper"]
-    if paper["phase"] != "check" or not all(c["answer"] for c in paper["cards"]):
+    timer = paper.get("timer")
+    left = remaining(paper) if timer else None
+    expired = left == 0
+    if paper["phase"] not in ("check", "answer") or (
+        not expired and (paper["phase"] != "check" or not all(c["answer"] for c in paper["cards"]))
+    ):
         raise ValueError("Answer every question before submitting.")
+    if timer:
+        timer.update(elapsed=round(timer["limit"] - left, 2), expired=expired)
     available = bank(book)
     for card in paper["cards"]:
+        if not card["answer"]:
+            card["grade"] = "unanswered"
+            continue
         _, q = available[reference(card)]
         exact = card["answer"].casefold() == q["answer"].strip().casefold()
         if exact or q["type"] == "mcq":
@@ -165,14 +200,22 @@ def finish(book, day):
         raise ValueError("No submitted paper to finish.")
     cards = paper["cards"]
     available = bank(book)
+
+    def valid(c):
+        if c.get("grade") == "unanswered":
+            return paper.get("timer", {}).get("expired") and not c["answer"]
+        return c.get("grade") in ("incorrect", "correct", "partial") and bool(c["answer"])
+
     if any(
-        c.get("grade") not in ("incorrect", "correct", "partial")
+        not valid(c)
         or reference(c) not in available
         or ("confidence" in c and c["confidence"] not in L.CONFIDENCE)
         for c in cards
     ):
         raise ValueError("Check every answer before finishing.")
     for card in cards:
+        if card["grade"] == "unanswered":
+            continue
         item, _ = available[reference(card)]
         L.record_answer(book, item, card["index"], card["grade"], day, confidence=card.get("confidence"))
     paper.update(phase="complete", date=day.isoformat())
@@ -182,6 +225,12 @@ def finish(book, day):
         "size": len(cards),
         "correct": sum(c["grade"] == "correct" for c in cards),
     }
+    if timer := paper.get("timer"):
+        summary.update(
+            limit=timer["limit"],
+            elapsed=timer["elapsed"],
+            unanswered=sum(not c["answer"] for c in cards),
+        )
     book["exam_history"] = [summary, *book.get("exam_history", [])][:HISTORY]
     book["last_paper"] = book.pop("paper")
 
@@ -190,6 +239,8 @@ def correction_sheet(book):
     paper = book["last_paper"]
     available = bank(book)
     lines = [f"StudyVerse | {paper['title']} | {paper['date']}", ""]
+    if timer := paper.get("timer"):
+        lines.extend([f"Time used {timer['elapsed']:.1f} / {timer['limit']} seconds", ""])
     for n, card in enumerate(paper["cards"], 1):
         lesson, q = available[reference(card)]
         answer = q.get("options", {}).get(card["answer"], card["answer"])
@@ -204,3 +255,24 @@ def correction_sheet(book):
             ]
         )
     return "\n".join(lines)
+
+
+def readiness(book, refs, day):
+    """Partition eligible questions without treating an untested topic as a failure."""
+    available = bank(book)
+    due = {(lesson["id"], i) for _, lesson, i, _ in L.queue(book, day)}
+    counts = {"On track": 0, "Review": 0, "Missed / partial": 0, "Untested": 0}
+    for ref in refs:
+        lesson, _ = available[ref]
+        key = str(ref[1])
+        grade = lesson["results"].get(key)
+        if not grade:
+            group = "Untested"
+        elif grade != "correct":
+            group = "Missed / partial"
+        elif ref in due or lesson.get("confidence", {}).get(key) in ("Guess", "Unsure"):
+            group = "Review"
+        else:
+            group = "On track"
+        counts[group] += 1
+    return counts

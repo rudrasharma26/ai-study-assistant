@@ -93,8 +93,8 @@ def navigate(page, lesson_id=None):
     st.rerun()
 
 
-def start_paper(refs, title):
-    exams.start(s.book, refs, title)
+def start_paper(refs, title, *, minutes=None):
+    exams.start(s.book, refs, title, minutes=minutes)
     s.show_result = False
     save()
     navigate("Practice")

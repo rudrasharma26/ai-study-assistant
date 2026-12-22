@@ -35,6 +35,8 @@ def _resume(paper):
     count = sum(bool(c["answer"]) for c in cards)
     subtitle = f"{count}/{len(cards)} answered"
     guide = paper.get("guide")
+    if paper.get("timer") and paper["phase"] in ("answer", "check"):
+        subtitle += " · Clock running" if exams.remaining(paper) else " · Time up, open to finish"
     if guide and guide["step"] < len(guide["warmup"]):
         subtitle = "Recap" if guide["step"] < 0 else "Recall"
     elif paper["phase"] == "mark":

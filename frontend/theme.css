@@ -634,3 +634,14 @@
 .sv-docs>div:nth-child(even) b{background:#48d5af30}
 .stMain .sv-quote{margin:0;padding:.9rem 1.15rem;border-left:3px solid var(--iris);border-radius:0 14px 14px 0;background:var(--soft);color:inherit;overflow-wrap:anywhere;line-height:1.7}
 .stMain .st-key-sourceUpload{background:linear-gradient(120deg,var(--glass),var(--soft))}
+
+.sv-assess{background:linear-gradient(115deg,#866cf522,#2ebea80e);padding:1rem;border:1px solid var(--border);border-radius:18px}
+.stMain .sv-assess h3{margin:0 0 .8rem;padding:0;font-size:1.06rem}
+.sv-assess>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem}
+.sv-assess>div>div{display:flex;flex-direction:column;border-left:3px solid #49caae;padding-left:.8rem}
+.sv-assess>div>div:nth-child(2){border-color:#9683f4}
+.sv-assess>div>div:nth-child(3){border-color:#ffad76}
+.sv-assess>div>div:last-child{border-color:#a4aaca}
+.sv-assess strong{font-size:1.35rem;font-variant-numeric:tabular-nums}
+.sv-assess span{font-size:.9rem;color:var(--muted);overflow-wrap:anywhere}
+@media(max-width:720px){.sv-assess>div{grid-template-columns:repeat(2,minmax(0,1fr))}}

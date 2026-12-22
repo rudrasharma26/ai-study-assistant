@@ -7,7 +7,7 @@ import streamlit as st
 from backend import confidence, exams
 from backend import learning as L
 from backend.reading import goal
-from frontend import coach
+from frontend import assessment, coach
 from frontend import confidence as insight
 from frontend.components import safe
 from frontend.session import changed, navigate, open_mistake, s, save, start_paper
@@ -21,6 +21,10 @@ def _history():
     label("Recent results")
     for entry in history[:5]:
         result = f"{entry['correct']} / {entry['size']}"
+        if "elapsed" in entry:
+            result += (
+                f" · {assessment.duration(entry['elapsed'])} / {assessment.duration(entry['limit'])}"
+            )
         st.html(f"""<div class="sv-history"><span>{entry["date"]}</span><strong>{escape(entry["title"])}</strong>
             <b>{result}</b></div>""")
     if s.book.get("last_paper") and st.button("View last result", icon=":material/analytics:"):
@@ -77,8 +81,21 @@ def _builder():
             st.caption(
                 f"{len(refs)} available across {lessons} lesson{'s' if lessons != 1 else ''}. Questions are shuffled. You’ll check written answers against the reference."
             )
+            assessment.readiness(s.book, refs)
+            minutes = None
+            if st.toggle("Timed exam", key="timed_exam"):
+                minutes = st.select_slider(
+                    "Minutes", list(exams.DURATIONS), value=10, key="exam_minutes"
+                )
+                st.caption(
+                    f"Budget {minutes * 60 / count:.0f} seconds per question. Only answers saved before the deadline count. Blanks score zero. Leaving won’t pause the timer."
+                )
             if st.button(f"Start test · {count}", type="primary", icon=":material/play_arrow:"):
-                start_paper(exams.shuffled(refs, count), "Mock exam")
+                start_paper(
+                    exams.shuffled(refs, count),
+                    "Timed exam" if minutes else "Mock exam",
+                    minutes=minutes,
+                )
         else:
             st.info("No matching questions. Try a different subject or question type.")
     _history()
@@ -134,7 +151,9 @@ def _answer(paper, bank):
                 review = st.form_submit_button("Answer sheet", icon=":material/checklist:")
                 pause = st.form_submit_button("Save and exit", type="tertiary")
             if advance or review or pause:
-                exams.respond(s.book, value, flag, pause=pause, confidence=rating)
+                if not exams.respond(s.book, value, flag, pause=pause, confidence=rating):
+                    _advance(paper)
+                    return
                 if review:
                     paper["phase"] = "check"
                 if pause:
@@ -186,6 +205,8 @@ def _advance(paper):
     before, target = goal(s.book, today)
     exams.finish(s.book, today)
     for card in paper["cards"]:
+        if card["grade"] == "unanswered":
+            continue
         # Preserve an active lesson round, but invalidate any stale answer feedback.
         current = s.get("round_" + card["lesson"])
         if current and card["index"] in current["order"]:
@@ -199,7 +220,7 @@ def _advance(paper):
 
 def _compare(q, card):
     label("Your answer")
-    st.text(q.get("options", {}).get(card["answer"], card["answer"]))
+    st.text(q.get("options", {}).get(card["answer"], card["answer"]) or "Unanswered")
     label("Reference answer")
     st.markdown(safe(L.answer_text(q)))
 
@@ -242,13 +263,22 @@ def _results(paper, bank):
     st.html(f"""<div class="sv-result"><div class="sv-ring" style="--fill:{100 * score / len(cards)}%"><b>{score}/{len(cards)}</b></div>
         <div><div class="sv-label">{escape(paper["title"])} · {paper["date"]}</div>
         <strong>{caption}</strong><span>Only fully correct answers count toward this score.</span></div></div>""")
+    assessment.report(paper, bank)
+    mistakes = [exams.reference(c) for c in cards if c["grade"] in ("incorrect", "partial")]
     if "guide" in paper:
         coach.result(paper)
+    blanks = [exams.reference(c) for c in cards if c["grade"] == "unanswered"]
     with st.container(horizontal=True):
+        if (
+            blanks
+            and len(blanks) < len(misses)
+            and st.button("Retry unanswered", icon=":material/timer_off:")
+        ):
+            start_paper(blanks, "Unanswered retry")
         if misses and st.button("Retry missed", icon=":material/replay:", type="primary"):
             start_paper(misses, "Retry")
-        if misses and st.button("Review mistakes", icon=":material/auto_stories:"):
-            open_mistake(misses[0])
+        if mistakes and st.button("Review mistakes", icon=":material/auto_stories:"):
+            open_mistake(mistakes[0])
         if (
             not misses
             and paper["title"] == "Notebook retry"
@@ -342,6 +372,18 @@ def studio():
         else:
             _builder()
         return
+    if exams.expire(s.book):
+        _advance(paper)
+        return
+    if "timer" in paper:
+        if paper["phase"] == "mark":
+            st.info(
+                "Time is up. Mark saved answers at your own pace."
+                if paper["timer"]["expired"]
+                else "Timer stopped. Mark saved answers at your own pace."
+            )
+        else:
+            assessment.countdown(paper)
     actions = {"answer": _answer, "check": _check, "mark": _mark}
     bank = exams.bank(s.book)
     if "guide" not in paper or not coach.guided(paper, bank, safe):

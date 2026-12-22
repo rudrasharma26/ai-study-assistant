@@ -24,8 +24,8 @@ st.set_page_config(
     initial_sidebar_state="auto",
     menu_items={
         "About": (
-            "### StudyVerse 3.1\n\n"
-            "Open **Sources** to study up to four documents with cited excerpts and local practice. "
+            "### StudyVerse 3.2\n\n"
+            "Open **Practice** for timed exams, readiness checks and pacing reports. "
             "Voice input uses browser dictation. Only confirmed text enters the topic field.\n\n"
             "AI explanations and automatic grades can be inaccurate. Check your course materials."
         )

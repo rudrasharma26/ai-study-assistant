@@ -812,3 +812,43 @@ def test_upload_sources_invalidates_old_results():
         "Other.md", b"Notes from an entirely different chapter.", "text/markdown"
     ).run()
     assert "source_docs" not in app.session_state and not app.exception
+
+
+def test_timed_exam_saved_and_expired(monkeypatch):
+    from backend import exams
+
+    now = 100
+    monkeypatch.setattr(exams, "time", lambda: now)
+    a = start()
+    click(a, "Explore the demo")
+    click(a, "Practice")
+    a.segmented_control[0].select("Multiple choice").run()
+    a.toggle(key="timed_exam").set_value(True).run()
+    a.select_slider(key="exam_minutes").set_value(1).run()
+    click(a, "Start test · 3")
+    book = a.session_state["book"]
+    a.radio[0].set_value("A")
+    click(a, "Save and exit")
+    now += 65
+    click(a, "Resume test")
+    assert "paper" not in book and book["exam_history"][0]["unanswered"] == 2
+    assert book["activity"][learning.today().isoformat()]["answers"] == 1
+    click(a, "Retry missed")
+    assert "timer" not in book["paper"]
+
+
+def test_timeout_does_not_give_free_credit(monkeypatch):
+    from backend import exams
+
+    now = 100
+    monkeypatch.setattr(exams, "time", lambda: now)
+    a = start()
+    click(a, "Explore the demo")
+    click(a, "Practice")
+    a.toggle(key="timed_exam").set_value(True).run()
+    click(a, "Start test · 5")
+    now += 601
+    a.run()
+    assert not a.exception and not a.session_state["book"]["activity"]
+    assert not any(b.label == "Review mistakes" for b in a.button)
+    assert a.session_state["book"]["exam_history"][0]["correct"] == 0

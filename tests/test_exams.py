@@ -97,3 +97,78 @@ def test_deleted_lessons_remove_related_drafts_and_responses(book):
     exams.forget_lesson(book, b["id"])
     assert "paper" not in book
     assert book["exam_history"][0]["correct"] == 1
+
+
+def test_deadline_survives_reload_and_preserves_old_grades(book, monkeypatch):
+    now = 1000
+    monkeypatch.setattr(exams, "time", lambda: now)
+    item = book["lessons"][-1]
+    L.record_answer(book, item, 1, "correct", DAY)
+    before = item["cards"]["1"].copy()
+    refs = [(item["id"], i) for i in [0, 1]]
+    exams.start(book, refs, "Timed exam", minutes=1)
+    now += 59
+    exams.respond(book, "B", False)
+    book = json.loads(json.dumps(book))
+    assert exams.remaining(book["paper"]) == 1
+    now += 1
+    assert not exams.respond(book, "7", True)
+    assert not exams.expire(book)
+    assert book["paper"]["cards"][1]["grade"] == "unanswered"
+    exams.finish(book, DAY)
+    assert book["lessons"][-1]["cards"]["1"] == before
+    assert book["activity"][DAY.isoformat()]["answers"] == 2
+    summary = book["exam_history"][0]
+    assert summary["elapsed"] == 60 and summary["unanswered"] == 1
+    assert summary["size"] == 2 and summary["correct"] == 1
+    assert "Time used" in exams.correction_sheet(book)
+
+
+def test_marking_outside_timer(book, monkeypatch):
+    now = 100
+    monkeypatch.setattr(exams, "time", lambda: now)
+    lesson = book["lessons"][-1]
+    exams.start(book, [(lesson["id"], 1)], "Timed exam", minutes=3)
+    exams.respond(book, "in my own words", False)
+    now += 20
+    exams.submit(book)
+    now += 600
+    assert not exams.expire(book)
+    book["paper"]["cards"][0]["grade"] = "partial"
+    exams.finish(book, DAY)
+    assert book["exam_history"][0]["elapsed"] == 20
+    assert not book["last_paper"]["timer"]["expired"]
+
+
+def test_expired_sheet_and_invalid_limit(book, monkeypatch):
+    now = 90
+    monkeypatch.setattr(exams, "time", lambda: now)
+    refs = list(exams.bank(book))[:2]
+    with pytest.raises(ValueError):
+        exams.start(book, refs, "Bad", minutes=-1)
+    exams.start(book, refs, "Timed exam", minutes=1)
+    exams.respond(book, "", False)
+    exams.respond(book, "", False)
+    assert book["paper"]["phase"] == "check" and not exams.expire(book)
+    now += 75
+    assert exams.expire(book)
+    exams.finish(book, DAY)
+    assert not book["activity"]
+    assert book["exam_history"][0]["unanswered"] == 2
+    with pytest.raises(ValueError):
+        exams.finish(book, DAY)
+
+
+def test_readiness_buckets_and_due_dates(book):
+    item = book["lessons"][-1]
+    refs = exams.eligible(book, [item["subject"]])
+    L.record_answer(book, item, 0, "correct", DAY)
+    L.record_answer(book, item, 1, "correct", DAY, confidence="Guess")
+    L.record_answer(book, item, 2, "partial", DAY)
+    assert exams.readiness(book, refs, DAY) == {
+        "On track": 1,
+        "Review": 1,
+        "Missed / partial": 1,
+        "Untested": 1,
+    }
+    assert exams.readiness(book, refs, DAY + timedelta(days=1))["Review"] == 2
