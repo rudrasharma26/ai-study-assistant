@@ -11,6 +11,7 @@ from supabase import create_client
 from backend import exams, recovery, rewards
 from backend import learning as L
 from backend.transfer import MAX_FILE
+from frontend import styles
 from frontend.focus import timer
 from frontend.styles import atmosphere, brand, goal, hero, label, status
 from utils.storage import Conflict, WorkspaceStore
@@ -167,6 +168,7 @@ def initialize():
     if s.get("owner") and s.owner != (email or "demo"):
         reset()
     if not logged and not s.get("demo"):
+        styles.inject()
         landing()
     if "book" not in s:
         s.owner = email or "demo"
@@ -201,6 +203,7 @@ def initialize():
             except Exception as error:
                 log.warning("Workspace unavailable (%s)", type(error).__name__)
                 if not s.get("allow_temporary"):
+                    styles.inject()
                     brand()
                     st.warning("Could not load your library. Your cloud data has been left untouched.")
                     if st.button("Try again", type="primary"):
@@ -213,6 +216,9 @@ def initialize():
                     st.stop()
                 s.book = L.workspace()
                 s.pending = True
+        styles.restore_appearance(s.book)
+    if s.pop("restore_preferences", False):
+        styles.restore_appearance(s.book)
     if s.book["last"] != L.today().isoformat():
         L.visit(s.book, L.today())
         save()
@@ -286,6 +292,7 @@ def _recovery_panel():
                 subject="Inbox",
                 notice="Cloud copy loaded. Use Study packs to restore missing lessons.",
             )
+            s.restore_preferences = True
             st.rerun()
 
 
@@ -372,7 +379,11 @@ def sidebar():
         goal(s.book)
         with st.expander("Focus timer", icon=":material/timer:"):
             timer(key="focus_watch")
-        atmosphere()
+        if atmosphere():
+            s.book["appearance"] = {
+                key: s[key] for key in ("sky", "glow", "large_text", "contrast", "still", "compact")
+            }
+            changed("Appearance saved for this demo" if s.demo else "Appearance updated")
         status(s.book, s.demo, s.pending)
         st.divider()
         label("New lesson subject")
@@ -433,3 +444,21 @@ def sidebar():
             if not demo:
                 st.logout()
             st.rerun()
+
+
+def quick_nav():
+    """A compact route bar for narrow screens where the sidebar starts closed."""
+    with st.container(horizontal=True, key="quickNav", gap="small"):
+        for title, page in (
+            ("Home", "Desk"),
+            ("Books", "Library"),
+            ("Revise", "Review"),
+            ("Tests", "Practice"),
+        ):
+            if st.button(
+                title,
+                key="quick_" + page,
+                width="stretch",
+                type="primary" if s.page == page else "secondary",
+            ):
+                navigate(page)

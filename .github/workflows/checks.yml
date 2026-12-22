@@ -30,4 +30,4 @@ jobs:
       - run: ruff format --check .
       - run: python -m pytest -q
       - if: matrix.python == '3.11'
-        run: node --test tests/voice.test.mjs tests/countdown.test.mjs
+        run: node --test tests/voice.test.mjs tests/countdown.test.mjs tests/timer.test.mjs

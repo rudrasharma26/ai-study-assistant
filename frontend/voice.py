@@ -19,12 +19,13 @@ _microphone = st.components.v2.component(
     <button class="apply" type="button" hidden>Use this topic</button></div>""",
     css="""*{box-sizing:border-box}
     .controls{display:flex;gap:8px;flex-wrap:wrap}
-    select,textarea,button{color:inherit;font:inherit;font-size:14px;border-radius:12px;
+    select,textarea,button{color:inherit;font:inherit;font-size:16px;min-height:44px;border-radius:12px;
     padding:10px;background:transparent;border:1px solid #9788ee66;max-width:100%}
     textarea{width:100%;margin-bottom:8px;resize:vertical}
     select,button{cursor:pointer;flex:1}option{color:#20203b;background:white}
     p{font:inherit;font-size:14px;line-height:1.5;margin:12px 0}
     button{background:#6951d5;color:white;font-weight:600}
+    :focus-visible{outline:3px solid #9788ee;outline-offset:2px}
     button:disabled{cursor:default;opacity:.65}
     .live{background:#ac3864}.apply{width:100%}""",
 )

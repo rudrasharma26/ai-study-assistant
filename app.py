@@ -26,17 +26,18 @@ st.set_page_config(
     initial_sidebar_state="auto",
     menu_items={
         "About": (
-            "### StudyVerse 3.5\n\n"
-            "Open **Practice → Orbit Match** for Daily Orbit, personal bests and free play. "
+            "### StudyVerse 3.7\n\n"
+            "Use **Appearance** to save your reading settings. Notes drafts stay in this session until saved. "
             "Voice input uses browser dictation. Only confirmed text enters the topic field.\n\n"
             "AI explanations and automatic grades can be inaccurate. Check your course materials."
         )
     },
 )
-styles.inject()
 session.initialize()
+styles.inject()
 session.sidebar()
 session.sync_status()
+session.quick_nav()
 
 pages = {
     "Desk": components.desk,

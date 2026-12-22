@@ -948,3 +948,76 @@ def test_daily_orbit_result_remix_and_midnight(monkeypatch):
     a.run()
     assert not a.exception and "daily" not in a.session_state["orbit"]
     assert saved["daily_orbit"] == a.session_state["book"]["daily_orbit"]
+
+
+def test_mobile_routes_and_session_drafts():
+    a = start()
+    click(a, "Explore the demo")
+    for key, page in (
+        ("Books", "Library"),
+        ("Revise", "Review"),
+        ("Tests", "Practice"),
+        ("Home", "Desk"),
+    ):
+        click(a, key)
+        assert a.session_state["page"] == page
+    click(a, "Open")
+    ref = a.session_state["current"]
+    a.segmented_control[0].select("Notes").run()
+    a.text_area[0].input("Keep this draft").run()
+    click(a, "Home")
+    assert not a.session_state["book"]["lessons"][0]["notes"]
+    click(a, "Open")
+    a.segmented_control[0].select("Notes").run()
+    assert a.text_area[0].value == "Keep this draft"
+    click(a, "Discard draft")
+    assert a.text_area[0].value == ""
+    a.text_area[0].input("Save this").run()
+    click(a, "Save notes")
+    assert a.session_state["book"]["lessons"][0]["notes"] == "Save this"
+    assert ref not in a.session_state["note_drafts"]
+    a.text_area[0].input("Another draft").run()
+    click(a, "Exit demo")
+    assert "note_drafts" not in a.session_state
+
+
+def test_note_draft_requires_explicit_replace_after_recall():
+    a = start()
+    click(a, "Explore the demo")
+    click(a, "Open")
+    a.segmented_control[0].select("Notes").run()
+    a.text_area[0].input("Draft").run()
+    a.segmented_control[0].select("Lesson").run()
+    item = a.session_state["book"]["lessons"][0]
+    item["notes"] = "New recall"
+    a.segmented_control[0].select("Notes").run()
+    assert any(b.label == "Replace saved notes" for b in a.button)
+    assert item["notes"] == "New recall"
+    click(a, "Discard draft")
+    assert a.text_area[0].value == "New recall"
+
+
+def test_saved_appearance_restores_and_rejects_invalid_settings(monkeypatch):
+    from copy import deepcopy
+
+    store = Mock()
+    store.load.return_value = learning.workspace()
+    monkeypatch.setattr(st, "user", User(email="preferences@example.invalid", name="Casey"))
+    monkeypatch.setattr(session, "_connect", lambda *_: store)
+    a = start()
+    a.selectbox(key="sky").select("Sunset").run()
+    a.slider(key="glow").set_value(0).run()
+    for key in ("compact", "still", "large_text", "contrast"):
+        a.toggle(key=key).set_value(True).run()
+    assert "appearance" not in a.session_state["book"]
+    click(a, "Save appearance")
+    book = deepcopy(store.save.call_args.args[0])
+    store.load.return_value = book
+    b = start()
+    assert b.selectbox(key="sky").value == "Sunset"
+    assert b.slider(key="glow").value == 0
+    assert all(b.toggle(key=k).value for k in ("compact", "still", "large_text", "contrast"))
+    book["appearance"] = {"sky": "invalid", "glow": -10, "still": "yes"}
+    c = start()
+    assert c.selectbox(key="sky").value == "Aurora" and c.slider(key="glow").value == 72
+    assert not c.toggle(key="still").value

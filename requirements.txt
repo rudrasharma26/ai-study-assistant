@@ -1,4 +1,4 @@
-# Streamlit Components v2 powers the exam countdown, focus timer and dictation.
+# Streamlit Components v2 powers the exam countdown, accessible focus timer and dictation.
 streamlit[auth]==1.68.0
 Authlib==1.9.12
 

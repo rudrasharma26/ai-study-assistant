@@ -95,6 +95,7 @@ def _options(item):
             if st.button("Permanently delete lesson"):
                 exams.forget_lesson(s.book, item["id"])
                 s.book["lessons"].remove(item)
+                s.get("note_drafts", {}).pop(item["id"], None)
                 save()
                 navigate("Library")
 
@@ -156,13 +157,7 @@ def lesson():
     if tab == "Quiz":
         quiz(item, _celebrate)
     elif tab == "Notes":
-        with st.form("notes_" + item["id"]):
-            notes = st.text_area(
-                "Personal notes", value=item["notes"], height=260, max_chars=L.MAX_NOTES
-            )
-            if st.form_submit_button("Save notes", type="primary"):
-                item["notes"] = notes
-                changed("Notes updated")
+        _notes(item)
     elif tab == "Discuss":
         _conversation(item)
     elif tab == "Lesson" and pages:
@@ -178,6 +173,67 @@ def lesson():
             if st.button("Practice with a quiz", icon=":material/quiz:"):
                 s.next_tab = "Quiz"
                 st.rerun()
+
+
+def _keep_draft(lesson_id, key, base):
+    # Streamlit removes a widget when a tab changes. Keep drafts outside its widget state.
+    drafts = s.setdefault("note_drafts", {})
+    if s[key] == base:
+        drafts.pop(lesson_id, None)
+    else:
+        drafts[lesson_id] = (base, s[key])
+
+
+def _discard_draft(ref, key, saved):
+    s.note_drafts.pop(ref, None)
+    s[key] = saved
+
+
+def _notes(item):
+    ref = item["id"]
+    key = "note_text_" + ref
+    drafts = s.setdefault("note_drafts", {})
+    base, text = drafts.get(ref, (item["notes"], item["notes"]))
+    with st.container(key="noteEditor"):
+        notes = st.text_area(
+            "Personal notes",
+            value=text,
+            height=260,
+            max_chars=L.MAX_NOTES,
+            key=key,
+            on_change=_keep_draft,
+            args=(ref, key, base),
+        )
+        conflict = base != item["notes"]
+        if conflict:
+            st.warning(
+                "Saved notes changed while you were editing. Copy anything you need before replacing them."
+            )
+            st.text(item["notes"])
+        elif ref in drafts:
+            st.caption(
+                "Unsaved draft · Kept in this session only. Save before refreshing or signing out."
+            )
+        else:
+            st.caption(
+                "Leave the field to keep a draft in this session. Save notes to update the lesson."
+            )
+        with st.container(horizontal=True):
+            if st.button(
+                "Replace saved notes" if conflict else "Save notes",
+                type="primary",
+                key="save_notes_" + ref,
+            ):
+                item["notes"] = notes
+                drafts.pop(ref, None)
+                changed("Notes updated")
+            if ref in drafts:
+                st.button(
+                    "Discard draft",
+                    key="discard_notes_" + ref,
+                    on_click=_discard_draft,
+                    args=(ref, key, item["notes"]),
+                )
 
 
 def _memory(item, page, ref):

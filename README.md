@@ -1,12 +1,24 @@
 # StudyVerse
 
-**3.5 · Daily Orbit and personal bests**
+**3.7 · Mobile study, accessible reading and session drafts**
 
 [Open StudyVerse](https://studyverse.streamlit.app/) · [Release checks](https://github.com/rudrasharma26/ai-study-assistant/actions/workflows/checks.yml) · [Deployment guide](docs/operations.md)
 
 StudyVerse turns a question, a PDF or a set of notes into a lesson and a practice plan. Quiz results guide what you revisit, exam dates guide when you study, and the mistake notebook keeps track of what you changed after a wrong answer.
 
 ![StudyVerse observatory at sunset](frontend/horizon.svg)
+
+## What changed in 3.6 and 3.7
+
+**3.6 · Study on a phone.** Below 761 pixels wide, **Home**, **Books**, **Revise** and **Tests** open Desk, Library, Review and Practice. The sidebar still contains every destination. Cards stack on smaller phones. Dictation and the focus timer have larger controls and visible keyboard focus.
+
+Open **Appearance** in the sidebar. Try **Simplify backgrounds** to remove scenic banners and blur, **Larger study text** for reading and practice, or **Higher contrast** and **Reduce motion**. Select **Save appearance** to keep these settings in your synced workspace. Without saving, changes apply only in the current session. The demo is temporary.
+
+**3.7 · Keep work in progress.** Open a lesson, choose **Notes**, type a sentence and leave the text field. Wait for **Unsaved draft**. Switch to Summary, then return to Notes. You can save the draft or discard it. If a recall exercise has updated the saved notes, compare both versions before replacing them.
+
+Drafts stay in the active app session and are excluded from exports and sync. **Save notes** before refreshing, closing the tab, changing accounts or signing out. Check the sync status before switching devices.
+
+The focus timer now stops ticking while paused or finished. It catches up after the browser sleeps and falls back to 25 minutes if its local state is damaged. These changes need no new services, model credits or database migration.
 
 ## Try Daily Orbit
 
@@ -108,7 +120,7 @@ Printing leaves scores, goals and review dates unchanged. PDF works for shorter 
 
 ## Adjust the reading experience
 
-Open **Appearance** in the sidebar to enlarge study text, increase contrast or reduce motion for this session. Keyboard focus has a two-tone outline. The lesson tabs and paper controls wrap on narrow screens.
+Open **Appearance** in the sidebar to adjust reading settings and optionally save them. Keyboard focus has a two-tone outline. The lesson tabs and paper controls wrap on narrow screens.
 
 ## If sync pauses
 
@@ -208,7 +220,7 @@ Open **Planner → Study days** to save your daily limit and weekly rest days. S
 | Guided reader | Resume at your last section, jump through the outline, or test your memory with the lesson hidden. |
 | Focus timer | Choose a 5, 15, 25 or 45 minute session from the sidebar. The countdown runs in your tab. |
 | Quiz | Choose a round length under **Quiz settings**, shuffle the deck, retry misses or show all answers for revision. Each check updates the saved grade and review date. Round order is session-only. |
-| Appearance | Pick Aurora, Lagoon or Sunset in the sidebar. Adjust the sky glow or reduce motion. |
+| Appearance | Choose a sky, adjust glow, simplify backgrounds and save reading preferences. |
 | Library | Build flashcard decks, organize lessons by subject, search notes and conversations, mark favorites, export text or PDF. |
 | Practice | Combine subjects in a timed or untimed mock exam, flag answers, resume a saved test and export a correction sheet. |
 | Mistakes | Track repeat misses, write corrections, retry selected questions and revisit recovered answers. |
@@ -242,7 +254,7 @@ For a separate development environment, copy [.streamlit/secrets.example.toml](.
 ruff check .
 ruff format --check .
 python -m pytest -q
-node --test tests/voice.test.mjs tests/countdown.test.mjs  # Node 22.12+
+node --test tests/voice.test.mjs tests/countdown.test.mjs tests/timer.test.mjs  # Node 22.12+
 ```
 
 Tests use simulated identities, HTTP transports and model replies. They exercise the real Streamlit widgets and Supabase client without sending study data to external services.

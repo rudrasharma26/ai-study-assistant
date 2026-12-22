@@ -36,14 +36,39 @@ def brand():
     )
 
 
+def restore_appearance(book):
+    """Load supported settings only, before the first workspace render."""
+    values = book.get("appearance", {})
+    if not isinstance(values, dict):
+        return
+    if values.get("sky") in tuple(SKIES):
+        st.session_state.sky = values["sky"]
+    glow = values.get("glow")
+    if type(glow) is int and 0 <= glow <= 100 and glow % 4 == 0:
+        st.session_state.glow = glow
+    for key in ("large_text", "contrast", "still", "compact"):
+        if isinstance(values.get(key), bool):
+            st.session_state[key] = values[key]
+
+
 def atmosphere():
     with st.expander("Appearance", icon=":material/palette:"):
         st.selectbox("Sky", list(SKIES), key="sky")
-        st.slider("Sky glow", 0, 100, 72, step=4, key="glow")
+        if "glow" not in st.session_state:
+            st.session_state.glow = 72
+        st.slider("Sky glow", 0, 100, step=4, key="glow")
         st.toggle("Larger study text", key="large_text")
         st.toggle("Higher contrast", key="contrast")
         st.toggle("Reduce motion", key="still")
-        st.caption("These preferences apply to this session.")
+        st.toggle(
+            "Simplify backgrounds",
+            key="compact",
+            help="Hide decorative scenes and turn off blur for a simpler reading view.",
+        )
+        st.caption(
+            "Changes apply here immediately. Save them to reuse these settings in your workspace."
+        )
+        return st.button("Save appearance", icon=":material/save:", width="stretch")
 
 
 def hero(kicker, title, subtitle, large=False, tags=(), quiz=False):
@@ -107,11 +132,13 @@ def inject():
         --spark:rgba(194,203,255,{glow * 0.0046});
     }}"""
     reduced = (
-        ".stApp *{animation:none!important;transition:none!important}" if state.get("still") else ""
+        ".stApp *,.stApp *::before,.stApp *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}"
+        if state.get("still")
+        else ""
     )
     large = (
         """.stMain :is(.st-key-reader,.st-key-testCard) [data-testid=stMarkdownContainer] :is(p,li,td,th),
-.stMain .sv-print-preview :is(strong,li), .stMain .sv-flip li, .stMain .sv-quote, .stMain .sv-focus p {
+.stMain :is(.sv-match-question,.sv-match-answer,.st-key-matchBoard [data-testid=stText],.st-key-recall [data-testid=stMarkdownContainer] p,.st-key-noteEditor textarea), .stMain .sv-print-preview :is(strong,li), .stMain .sv-flip li, .stMain .sv-quote, .stMain .sv-focus p {
     font-size:1.25rem!important;line-height:1.75;overflow-wrap:anywhere}
 .stMain .st-key-reader .st-key-readingBody{max-width:65ch}
 .stMain .st-key-testCard h3{font-size:1.8rem}
@@ -132,7 +159,20 @@ def inject():
         if state.get("contrast")
         else ""
     )
-    st.html(f"<style>{CSS}{variables}{reduced}{large}{contrast}</style>")
+    quiet = (
+        """
+.stApp,.stApp [data-testid=stSidebar]{background-image:none!important}
+.stApp [data-testid=stHeader]{background:var(--background-color)}
+.stApp *{backdrop-filter:none!important}
+.stApp .sv-hero :is(img,.sv-star),.stApp .sv-goal img{display:none}
+.stApp .sv-hero{min-height:0;padding:1rem 1.25rem;box-shadow:none}
+.stApp .sv-hero:after{background:#201d49}
+.stApp .sv-hero .sv-copy{width:100%;max-width:none}
+"""
+        if state.get("compact")
+        else ""
+    )
+    st.html(f"<style>{CSS}{variables}{reduced}{large}{contrast}{quiet}</style>")
 
 
 def milestones(book, week):
