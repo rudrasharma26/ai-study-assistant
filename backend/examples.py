@@ -118,3 +118,45 @@ def material(title):
             item.update(type="mcq", options=dict(zip("ABCD", choices[0], strict=True)))
         quiz.append(item)
     return {"explanation": explanation, "summary": summary, "important_points": points, "quiz": quiz}
+
+
+def black_holes():
+    """Prepared tutorial independent of the three existing demo lessons."""
+    return {
+        "explanation": """A black hole is a region of space where gravity is so strong that even light cannot escape once it crosses the event horizon.
+
+**Where is the boundary?**
+
+Imagine a probe sending flashes toward Earth. A flash sent outward from just outside the event horizon can reach a distant observer. A flash sent from inside cannot. The event horizon is the boundary between those possibilities.
+
+**Why do pictures show a bright ring?**
+
+Gas orbiting outside the horizon can heat up and glow. This swirling material is called an accretion disk. Its light can reach us because it comes from outside the horizon.
+
+[Explore NASA’s diagram of a black hole](https://science.nasa.gov/universe/black-holes/anatomy/)""",
+        "summary": "The event horizon marks the point of no escape. Hot material outside it can still emit light we can see.",
+        "important_points": "- Light cannot escape from inside the event horizon.\n- Gas outside it can form a bright accretion disk.\n- A black hole can exist without a visible disk.",
+        "quiz": [
+            {
+                "type": "mcq",
+                "question": "Which boundary marks the point beyond which light cannot escape?",
+                "options": {
+                    "A": "Accretion disk",
+                    "B": "Event horizon",
+                    "C": "Outer edge of the galaxy",
+                    "D": "Orbit of the nearest star",
+                },
+                "answer": "B",
+            },
+            {
+                "type": "short",
+                "question": "What is the spinning disk of gas around a black hole called?",
+                "answer": "Accretion disk",
+            },
+            {
+                "type": "short",
+                "question": "Can a light signal sent from inside the event horizon reach Earth outside it?",
+                "answer": "No",
+            },
+        ],
+    }

@@ -38,8 +38,9 @@ Check the main commit and GitHub Actions, then verify the About menu and a new f
 ## Release checklist
 
 1. Run lint, formatting checks and tests from a clean checkout. Public-repository CI repeats the checks. Private-repository runs are disabled to avoid introducing hosted runner charges.
-2. Check **About** for release 3.7 and run these demo checks. Use a fresh session for each walkthrough.
+2. Check **About** for release 3.7.1 and run these demo checks. Use a fresh session for each walkthrough.
 
+   - Follow [Start here](../README.md#start-here) through the first quiz answer and Review. Reopen the walkthrough and verify the example appears only once. Run the generation tests with simulated empty and truncated replies.
    - At 390 px, use all four shortcuts. At desktop width, confirm that only sidebar navigation remains. Check keyboard focus, larger text, simplified backgrounds, high contrast and reduced motion.
    - Follow the [draft walkthrough](../README.md#what-changed-in-36-and-37). Verify that unsaved text survives navigation, discard restores the saved version and a changed note requires explicit replacement.
    - Start and pause the focus timer. Change the duration and check reset. Test dictation fallback with microphone permission denied.

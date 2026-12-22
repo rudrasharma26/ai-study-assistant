@@ -6,6 +6,7 @@ from backend.ai_handler import ModelError
 from frontend import (
     cards,
     components,
+    guide,
     mistakes,
     orbit,
     packs,
@@ -26,7 +27,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
     menu_items={
         "About": (
-            "### StudyVerse 3.7\n\n"
+            "### StudyVerse 3.7.1\n\n"
             "Use **Appearance** to save your reading settings. Notes drafts stay in this session until saved. "
             "Voice input uses browser dictation. Only confirmed text enters the topic field.\n\n"
             "AI explanations and automatic grades can be inaccurate. Check your course materials."
@@ -41,6 +42,7 @@ session.quick_nav()
 
 pages = {
     "Desk": components.desk,
+    "Getting started": guide.page,
     "Sources": research.workspace,
     "Library": components.library,
     "Transfer": packs.transfer_page,

@@ -1021,3 +1021,59 @@ def test_saved_appearance_restores_and_rejects_invalid_settings(monkeypatch):
     c = start()
     assert c.selectbox(key="sky").value == "Aurora" and c.slider(key="glow").value == 72
     assert not c.toggle(key="still").value
+
+
+def test_walkthrough_from_desk_to_review_and_replay():
+    a = start()
+    click(a, "Explore the demo")
+    click(a, "Start walkthrough")
+    click(a, "Add Black holes to Library")
+    assert len(a.session_state["book"]["lessons"]) == 4
+    click(a, "Try the quiz")
+    a.radio[0].set_value("B")
+    click(a, "Check answer")
+    click(a, "Continue to Review")
+    assert a.session_state["page"] == "Review"
+    click(a, "Desk")
+    assert not any(b.label == "Start walkthrough" for b in a.button)
+    click(a, "Getting started")
+    click(a, "Reopen Black holes")
+    assert len(a.session_state["book"]["lessons"]) == 4
+    assert a.session_state["book"]["lessons"][0]["results"] == {"0": "correct"}
+    click(a, "End walkthrough")
+
+
+def test_hide_walkthrough_and_jump_to_practice():
+    a = start()
+    click(a, "Explore the demo")
+    click(a, "Hide tips")
+    assert a.session_state["book"]["guide_hidden"]
+    click(a, "Getting started")
+    click(a, "Go to Practice")
+    assert a.session_state["page"] == "Practice"
+
+
+def test_failed_black_holes_lesson_has_no_ai_fallback_cost(monkeypatch):
+    store = Mock()
+    store.load.return_value = learning.workspace()
+    monkeypatch.setattr(st, "user", User(email="student@example.invalid"))
+    monkeypatch.setattr(session, "_connect", lambda *_: store)
+    post = Mock()
+    response = post.return_value
+    response.status_code = 200
+    response.__enter__ = Mock(return_value=response)
+    response.__exit__ = Mock(return_value=False)
+    response.json.return_value = {
+        "choices": [{"finish_reason": "length", "message": {"content": "A partial answer"}}]
+    }
+    monkeypatch.setenv("OPENROUTER_API_KEY", "fake")
+    monkeypatch.setattr(ai_handler.requests, "post", post)
+    a = start()
+    a.text_input(key="topic").input("Define Black Holes.")
+    click(a, "Create lesson")
+    assert post.call_count == 2 and not a.session_state["book"]["lessons"]
+    assert a.text_input(key="topic").value == "Define Black Holes."
+    click(a, "Add Black holes to Library")
+    assert post.call_count == 2
+    item = a.session_state["book"]["lessons"][0]
+    assert len(item["material"]["quiz"]) == 3 and "NASA" in item["material"]["explanation"]

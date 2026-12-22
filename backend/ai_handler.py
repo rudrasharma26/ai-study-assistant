@@ -23,7 +23,11 @@ class ModelError(Exception):
     """Display-safe provider failure."""
 
 
-def _request(prompt, tokens, *, image=None, stream=False):
+class IncompleteResponse(ModelError):
+    """A successful HTTP response without a finished visible answer."""
+
+
+def _request(prompt, tokens, *, image=None, stream=False, compact=False):
     key = os.getenv("OPENROUTER_API_KEY", "").strip()
     if not key:
         raise ModelError("AI is unavailable. You can still study a local document or saved lesson.")
@@ -40,6 +44,8 @@ def _request(prompt, tokens, *, image=None, stream=False):
             {"role": "user", "content": content if image else prompt},
         ],
     }
+    if compact:
+        payload["reasoning"] = {"effort": "low", "exclude": True}
     try:
         response = requests.post(
             URL,
@@ -66,17 +72,37 @@ def _request(prompt, tokens, *, image=None, stream=False):
 def complete(prompt, tokens=3500, **media):
     with _request(prompt, tokens, **media) as response:
         try:
-            choice = response.json()["choices"][0]
-            answer = choice["message"]["content"]
-            if isinstance(answer, str) and answer.strip() and choice.get("finish_reason") != "length":
+            data = response.json()
+            if isinstance(data, dict) and data.get("error"):
+                raise ModelError("The free provider reported an error. Try again later.")
+            choice = data["choices"][0]
+            reason = choice.get("finish_reason")
+            if reason not in (None, "stop", "length"):
+                raise ModelError(
+                    "The free model could not complete this request. Try another topic or use your notes."
+                )
+            message = choice["message"]
+            if message.get("refusal"):
+                raise ModelError("The model declined this request. Try another topic.")
+            answer = message.get("content")
+            if isinstance(answer, list):
+                answer = "".join(
+                    part["text"]
+                    for part in answer
+                    if isinstance(part, dict)
+                    and part.get("type") == "text"
+                    and isinstance(part.get("text"), str)
+                )
+            if reason != "length" and isinstance(answer, str) and answer.strip():
                 return answer.strip()
-        except (KeyError, TypeError, ValueError, IndexError, requests.RequestException):
+        except (KeyError, TypeError, ValueError, IndexError, AttributeError, requests.RequestException):
             pass
-    raise ModelError("The model returned an incomplete response. Try a narrower question.")
+    raise IncompleteResponse("The free model didn’t finish its answer. Please try again.")
 
 
 def generate(topic, level, mode, passages=(), image=None):
     prompt = prompts.build_prompt(topic, level, mode)
+    prompt += "\nStart directly with ### Explanation. Keep the lesson before the quiz under 400 words and each quiz answer under 35 words."
     if passages:
         prompt += (
             "\nBase the lesson on the following source. Cite each claim using only the "
@@ -85,10 +111,20 @@ def generate(topic, level, mode, passages=(), image=None):
         )
     if image:
         prompt += "\nTeach from the attached image. State any details you cannot read."
-    result = parse_study_material(complete(prompt, 4600, image=image))
-    if not result["explanation"] and not result["summary"] and not result["quiz"]:
-        raise ModelError("No lesson returned. Please adjust the topic.")
-    return result
+    for compact in (False, True):
+        request = prompt
+        if compact:
+            request += "\nReturn a compact lesson. Limit the explanation to 120 words, summary to one sentence and key points to three bullets. Keep the specified quiz format and count."
+        try:
+            result = parse_study_material(complete(request, 4600, image=image, compact=compact))
+        except IncompleteResponse:
+            continue
+        if result["explanation"] or result["summary"]:
+            if mode != "Exam Mode" or result["quiz"]:
+                return result
+    raise IncompleteResponse(
+        "Free AI didn’t finish a usable lesson after two attempts. Your topic is still here. No partial lesson was saved."
+    )
 
 
 def compare(a, b, level):

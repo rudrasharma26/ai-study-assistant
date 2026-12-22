@@ -2,7 +2,7 @@
 streamlit[auth]==1.68.0
 Authlib==1.9.12
 
-# Free model requests and environment configuration
+# Free model requests, lesson recovery and environment configuration
 requests==2.34.2
 python-dotenv==1.2.4
 

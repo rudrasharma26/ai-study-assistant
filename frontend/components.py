@@ -8,7 +8,7 @@ import streamlit as st
 from backend import ai_handler as ai
 from backend import decks, examples, prompts, reading, sources
 from backend import learning as L
-from frontend import coach, rewards
+from frontend import coach, guide, rewards
 from frontend.session import navigate, s, save
 from frontend.styles import SCENE, hero, label, metrics
 from frontend.voice import voice_input
@@ -159,7 +159,7 @@ def _composer():
                 s.difficulty = s.pop("level_hint")
             level = b.select_slider("Level", prompts.DIFFICULTY_LEVELS, key="difficulty")
             st.caption(
-                "AI actions send the topic and any selected excerpts or image to OpenRouter. Local practice uses no AI."
+                "AI sends your topic and any selected excerpts or image to OpenRouter. An incomplete lesson gets one free retry. Local practice uses no AI."
             )
             with st.container(horizontal=True):
                 generate = st.button(
@@ -178,10 +178,26 @@ def _composer():
                     except ai.ModelError as error:
                         st.warning(str(error))
             if generate or local:
+                s.pop("failed_example", None)
                 try:
                     _make(topic.strip(), mode, level, upload, local)
                 except ai.ModelError as error:
                     st.warning(str(error))
+                    if not upload and guide.matches_example(topic):
+                        s.failed_example = True
+                    elif upload and not upload.name.lower().endswith((".jpg", ".jpeg", ".png")):
+                        st.caption(
+                            "Use Local practice above to build questions from the uploaded text without AI."
+                        )
+                    else:
+                        st.caption(
+                            "Try Create lesson again later, or open Getting started for a prepared example."
+                        )
+            if s.get("failed_example") and not upload and guide.matches_example(topic):
+                st.info(
+                    "Study the prepared beginner lesson on black holes instead. Includes a NASA reference and three questions. No AI needed."
+                )
+                guide.sample_button("fallback_example")
         else:
             if st.button("Create local practice", type="primary", disabled=upload is None):
                 _make(topic.strip(), "", "", upload, True)
@@ -208,6 +224,7 @@ def desk():
                 else f"{target - count} more quiz answers or card reviews to reach your daily goal."
             )
         hero(L.today().strftime("%A, %d %B"), question, message)
+    guide.desk()
     metrics(
         [
             (f"{count}/{target}", "Daily practice"),
@@ -215,12 +232,12 @@ def desk():
             (s.book["streak"], "Day streak"),
         ]
     )
+    if not s.demo:
+        _composer()
     rewards.strip()
     coach.desk()
     if st.button("Study multiple documents", icon=":material/folder_open:", width="stretch"):
         navigate("Sources")
-    if not s.demo:
-        _composer()
     if lessons:
         a, b = st.columns([3, 2], vertical_alignment="center")
         a.subheader("Continue learning", anchor=False)

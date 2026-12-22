@@ -88,3 +88,75 @@ def test_unicode_comparison():
     data = {"topic_a": "α — β", "topic_b": "sample", "overview": "Quotes ‘hi’"}
     assert export.compare_to_pdf(data).startswith(b"%PDF")
     assert "α — β" in export.compare_to_txt(data).decode()
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"choices": []},
+        {"choices": [{"message": {"content": None, "reasoning": "not an answer"}}]},
+        {
+            "choices": [
+                {"message": {"content": "### Explanation\nA partial answer"}, "finish_reason": "length"}
+            ]
+        },
+        {"choices": [{"message": {"content": "### Explanation"}}]},
+    ],
+)
+def test_lesson_recovery(requests, bad):
+    requests.return_value.json.side_effect = [
+        bad,
+        {
+            "choices": [
+                {
+                    "finish_reason": "stop",
+                    "message": {
+                        "content": [
+                            {"type": "reasoning", "text": "hidden"},
+                            {"type": "text", "text": "### Explanation\nA complete definition.\n"},
+                            {"type": "text", "text": "### Summary\nA short summary."},
+                        ]
+                    },
+                }
+            ]
+        },
+    ]
+    result = ai.generate("Define Black Holes.", "Intermediate", "Learn Mode", [(1, "[p. 1] excerpt")])
+    assert result["explanation"] == "A complete definition." and "hidden" not in result["raw"]
+    assert requests.call_count == 2
+    for call in requests.call_args_list:
+        payload = call.kwargs["json"]
+        assert payload["model"] == "openrouter/free" and not any(
+            payload["provider"]["max_price"].values()
+        )
+        assert "[p. 1] excerpt" in str(payload) and "Define Black Holes." in str(payload)
+    assert payload["reasoning"]["effort"] == "low"
+
+
+def test_lesson_retry_limit_and_image_preserved(requests):
+    requests.return_value.json.return_value = {
+        "choices": [{"finish_reason": "length", "message": {"content": "partial"}}]
+    }
+    with pytest.raises(ai.IncompleteResponse, match="two attempts"):
+        ai.generate("Image", "Beginner", "Learn Mode", image="data:image/jpeg;base64,AA==")
+    assert requests.call_count == 2
+    assert all("image_url" in str(c) for c in requests.call_args_list)
+
+
+@pytest.mark.parametrize(
+    "status,body",
+    [
+        (429, {}),
+        (401, {}),
+        (503, {}),
+        (200, {"error": {"message": "private"}}),
+        (200, {"choices": [{"finish_reason": "content_filter", "message": {"content": "private"}}]}),
+        (200, {"choices": [{"message": {"refusal": "private"}}]}),
+    ],
+)
+def test_lesson_provider_failures_not_retried(requests, status, body):
+    requests.return_value.status_code = status
+    requests.return_value.json.return_value = body
+    with pytest.raises(ai.ModelError) as exc:
+        ai.generate("Example", "Advanced", "Exam Mode")
+    assert requests.call_count == 1 and "private" not in str(exc.value)

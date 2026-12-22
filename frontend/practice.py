@@ -9,7 +9,7 @@ import streamlit as st
 from backend import ai_handler as ai
 from backend import exams, reading
 from backend import learning as L
-from frontend import coach, confidence
+from frontend import coach, confidence, guide
 from frontend.components import safe
 from frontend.quiz import quiz
 from frontend.session import changed, navigate, s, save
@@ -154,6 +154,7 @@ def lesson():
         default=None if "lesson_tab" in s else default,
         label_visibility="collapsed",
     )
+    guide.hint(item, tab)
     if tab == "Quiz":
         quiz(item, _celebrate)
     elif tab == "Notes":

@@ -1,12 +1,27 @@
 # StudyVerse
 
-**3.7 · Mobile study, accessible reading and session drafts**
+**3.7.1 · Guided first lesson and generation recovery**
 
 [Open StudyVerse](https://studyverse.streamlit.app/) · [Release checks](https://github.com/rudrasharma26/ai-study-assistant/actions/workflows/checks.yml) · [Deployment guide](docs/operations.md)
 
 StudyVerse turns a question, a PDF or a set of notes into a lesson and a practice plan. Quiz results guide what you revisit, exam dates guide when you study, and the mistake notebook keeps track of what you changed after a wrong answer.
 
 ![StudyVerse observatory at sunset](frontend/horizon.svg)
+
+## Start here
+
+1. Open [StudyVerse](https://studyverse.streamlit.app/) and choose **Explore the demo** or sign in. On **Desk**, select **Start walkthrough**. The **Getting started** page also explains where each tool lives and links directly to it.
+2. Choose **Add Black holes to Library**. This prepared example includes a [NASA diagram](https://science.nasa.gov/universe/black-holes/anatomy/) link and three questions. It occupies one library slot. Reopening the example keeps your work.
+3. Read the definition, select **Try the quiz**, choose an option and press **Check answer**. **Continue to Review** opens the due queue. Try a card from memory before revealing the answer. Quiz answers and card ratings count toward real progress in your current workspace.
+4. **Hide tips** dismisses the invitation. **Getting started** stays available on the Desk and in the sidebar.
+
+## Create your own lesson
+
+Sign in and scroll to **New lesson** on Desk. Type a question, choose **Learn** for an explanation, **Revision** for a recap or **Exam** for a quiz, then select **Create lesson**. To skip AI, attach a text PDF, TXT or Markdown document and choose **Local practice**. In the demo, open **Try your own text or PDF**.
+
+If the free provider sends an empty or truncated lesson, StudyVerse makes at most one shorter retry with the same input, including any image or excerpts. It requests [low reasoning effort](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens) on that retry. Both attempts use the free router and zero price caps. A retry can use another free request. HTTP failures, rate limits and explicit refusals stop immediately.
+
+If neither attempt produces a usable lesson, the topic stays in the form. You can retry later, use your own document or try the prepared walkthrough. For a basic black hole definition, the app offers that example directly after a failed request.
 
 ## What changed in 3.6 and 3.7
 

@@ -351,6 +351,7 @@ def sidebar():
         brand()
         pages = {
             "Desk": "space_dashboard",
+            "Getting started": "help_outline",
             "Library": "library_books",
             "Sources": "source",
             "Practice": "quiz",
