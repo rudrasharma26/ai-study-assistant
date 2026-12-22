@@ -358,7 +358,7 @@ def sidebar():
             for page, icon in pages.items():
                 active = (
                     s.page == page
-                    or (s.page == "Print" and page == "Practice")
+                    or (s.page in ("Print", "Orbit") and page == "Practice")
                     or (page == "Library" and s.page in ("Lesson", "Transfer", "Builder", "Cards"))
                 )
                 if st.button(

@@ -76,6 +76,8 @@ def page():
         else:
             if st.button("Practice now", icon=":material/quiz:", type="primary"):
                 navigate("Practice")
+            if not s.book.get("paper") and st.button("Orbit Match", icon=":material/sports_esports:"):
+                navigate("Orbit")
             if learning.queue(s.book, day) and st.button("Review cards", icon=":material/style:"):
                 navigate("Review")
             if st.button("Revisit mistakes", icon=":material/auto_stories:"):

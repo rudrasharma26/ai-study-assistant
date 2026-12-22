@@ -1,12 +1,20 @@
 # StudyVerse
 
-**3.3 · Weekly missions, XP and collectible badges**
+**3.4 · Orbit Match**
 
 [Open StudyVerse](https://studyverse.streamlit.app/) · [Release checks](https://github.com/rudrasharma26/ai-study-assistant/actions/workflows/checks.yml) · [Deployment guide](docs/operations.md)
 
 StudyVerse turns a question, a PDF or a set of notes into a lesson and a practice plan. Quiz results guide what you revisit, exam dates guide when you study, and the mistake notebook keeps track of what you changed after a wrong answer.
 
 ![StudyVerse observatory at sunset](frontend/horizon.svg)
+
+## Play Orbit Match
+
+1. Choose **Explore the demo → Rewards → Orbit Match** or open the game from the Practice test builder. Choose a subject and start with two to six pairs.
+2. Pick the answer that matches each prompt with a button or its number key. Each match lights a star. Consecutive matches build a combo. A miss shows the correct pair and returns the prompt to the queue. All choices stay available through the last match.
+3. Check your first-try score and best combo. **Remix same cards** shuffles the round. **Practice tricky cards** opens a graded test with only the prompts you missed.
+
+The game uses saved questions up to 260 characters and answers up to 120, skipping repeated wording and resolving multiple-choice letters to answer text. It runs in the current session without AI calls. A round leaves scores, XP and review dates alone. Finish an active test before playing. Only submitting a separate graded test records results.
 
 ## Earn your first badge
 

@@ -7,6 +7,7 @@ from frontend import (
     cards,
     components,
     mistakes,
+    orbit,
     packs,
     planning,
     practice,
@@ -25,8 +26,8 @@ st.set_page_config(
     initial_sidebar_state="auto",
     menu_items={
         "About": (
-            "### StudyVerse 3.3\n\n"
-            "Open **Rewards** for levels, weekly missions and collectible badges. "
+            "### StudyVerse 3.4\n\n"
+            "Open **Practice → Orbit Match** for a quick matching round with your own cards. "
             "Voice input uses browser dictation. Only confirmed text enters the topic field.\n\n"
             "AI explanations and automatic grades can be inaccurate. Check your course materials."
         )
@@ -48,6 +49,7 @@ pages = {
     "Review": practice.review,
     "Mistakes": mistakes.notebook_page,
     "Practice": studio.studio,
+    "Orbit": orbit.page,
     "Print": printing.printable,
     "Planner": planning.planner_page,
     "Progress": practice.progress,

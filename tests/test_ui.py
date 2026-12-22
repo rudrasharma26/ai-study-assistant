@@ -871,3 +871,45 @@ def test_rewards_demo_title_and_review():
     click(a, "View rewards")
     click(a, "Practice now")
     assert a.session_state["book"]["rewards"]["xp"] == 10
+
+
+def test_orbit_match_to_targeted_practice():
+    from copy import deepcopy
+
+    a = start()
+    click(a, "Explore the demo")
+    original = deepcopy(a.session_state["book"])
+    click(a, "Rewards")
+    click(a, "Orbit Match")
+    click(a, "Start round · 4 pairs")
+    missed = a.session_state["orbit"]["queue"][0]
+    for turn in range(5):
+        game = a.session_state["orbit"]
+        ref = game["queue"][1 if turn == 0 else 0]
+        click(a, "Choose " + chr(65 + game["choices"].index(ref)))
+        click(a, "Next prompt" if turn < 4 else "See results")
+    assert a.session_state["book"] == original
+    click(a, "Practice tricky cards")
+    cards = a.session_state["book"]["paper"]["cards"]
+    assert [(c["lesson"], c["index"]) for c in cards] == [missed]
+    click(a, "Rewards")
+    assert not any(b.label == "Orbit Match" for b in a.button)
+
+
+def test_orbit_remix_and_deleted_card():
+    a = start()
+    click(a, "Explore the demo")
+    click(a, "Rewards")
+    click(a, "Orbit Match")
+    click(a, "Start round · 4 pairs")
+    refs = a.session_state["orbit"]["choices"]
+    for turn in range(4):
+        ref = a.session_state["orbit"]["queue"][0]
+        click(a, "Choose " + chr(65 + refs.index(ref)))
+        click(a, "Next prompt" if turn < 3 else "See results")
+    assert not any(b.label == "Practice tricky cards" for b in a.button)
+    click(a, "Remix same cards")
+    assert set(a.session_state["orbit"]["queue"]) == set(refs)
+    a.session_state["book"]["lessons"] = []
+    a.run()
+    assert not a.exception and "orbit" not in a.session_state
