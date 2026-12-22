@@ -8,7 +8,7 @@ font = "sans serif"
 baseRadius = "0.75rem"
 
 [server]
-maxUploadSize = 10
+maxUploadSize = 8
 
 [browser]
 gatherUsageStats = false
