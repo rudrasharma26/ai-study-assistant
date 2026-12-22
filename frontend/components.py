@@ -8,7 +8,7 @@ import streamlit as st
 from backend import ai_handler as ai
 from backend import decks, examples, prompts, reading, sources
 from backend import learning as L
-from frontend import coach
+from frontend import coach, rewards
 from frontend.session import navigate, s, save
 from frontend.styles import SCENE, hero, label, metrics
 from frontend.voice import voice_input
@@ -215,6 +215,7 @@ def desk():
             (s.book["streak"], "Day streak"),
         ]
     )
+    rewards.strip()
     coach.desk()
     if st.button("Study multiple documents", icon=":material/folder_open:", width="stretch"):
         navigate("Sources")

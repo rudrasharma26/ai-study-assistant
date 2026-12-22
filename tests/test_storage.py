@@ -60,6 +60,8 @@ def test_reopen_legacy_and_isolation(database):
     item = learning.add_lesson(
         book, "My topic", "Inbox", "Learn Mode", "Beginner", examples.material("Binary search")
     )
+    learning.record_answer(book, item, 0, "correct", learning.today())
+    assert book["rewards"]["xp"] == 10
     item["notes"] = "My private notes"
     item["turns"] = [["Question", "Response"]]
     store.save(book)

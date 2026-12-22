@@ -104,6 +104,7 @@ def test_deadline_survives_reload_and_preserves_old_grades(book, monkeypatch):
     monkeypatch.setattr(exams, "time", lambda: now)
     item = book["lessons"][-1]
     L.record_answer(book, item, 1, "correct", DAY)
+    original_xp = book["rewards"]["xp"]
     before = item["cards"]["1"].copy()
     refs = [(item["id"], i) for i in [0, 1]]
     exams.start(book, refs, "Timed exam", minutes=1)
@@ -119,6 +120,7 @@ def test_deadline_survives_reload_and_preserves_old_grades(book, monkeypatch):
     assert book["lessons"][-1]["cards"]["1"] == before
     assert book["activity"][DAY.isoformat()]["answers"] == 2
     summary = book["exam_history"][0]
+    assert book["rewards"]["xp"] == original_xp + 10
     assert summary["elapsed"] == 60 and summary["unanswered"] == 1
     assert summary["size"] == 2 and summary["correct"] == 1
     assert "Time used" in exams.correction_sheet(book)
@@ -154,6 +156,7 @@ def test_expired_sheet_and_invalid_limit(book, monkeypatch):
     assert exams.expire(book)
     exams.finish(book, DAY)
     assert not book["activity"]
+    assert "rewards" not in book
     assert book["exam_history"][0]["unanswered"] == 2
     with pytest.raises(ValueError):
         exams.finish(book, DAY)

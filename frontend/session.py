@@ -8,7 +8,7 @@ from datetime import date, timedelta
 import streamlit as st
 from supabase import create_client
 
-from backend import exams, recovery
+from backend import exams, recovery, rewards
 from backend import learning as L
 from backend.transfer import MAX_FILE
 from frontend.focus import timer
@@ -304,6 +304,20 @@ def sync_status():
         download()
         if not s.demo:
             _recovery_panel()
+    progress = s.book.get("rewards", {})
+    badges = rewards.earned(progress)
+    unlocked = [name for name in badges if name not in s.get("shown_badges", badges)]
+    s.shown_badges = badges
+    if unlocked:
+        st.toast("Badge unlocked · " + " · ".join(unlocked), icon=":material/military_tech:")
+    xp = progress.get("xp", 0)
+    previous = s.get("shown_xp", xp)
+    s.shown_xp = xp
+    if xp > previous:
+        message = f"+{xp - previous} XP"
+        if rewards.level(xp) > rewards.level(previous):
+            message += f" · Level {rewards.level(xp)} unlocked!"
+        st.toast(message, icon=":material/auto_awesome:")
     if s.pop("goal_reached", False):
         st.toast("Daily goal complete! You've earned a break.", icon=":material/emoji_events:")
     if notice := s.pop("notice", ""):
@@ -337,6 +351,7 @@ def sidebar():
             "Mistakes": "auto_stories",
             "Planner": "calendar_month",
             "Progress": "monitoring",
+            "Rewards": "emoji_events",
             "Compare": "compare_arrows",
         }
         with st.container(key="navigation"):

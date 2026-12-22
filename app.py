@@ -12,6 +12,7 @@ from frontend import (
     practice,
     printing,
     research,
+    rewards,
     session,
     studio,
     styles,
@@ -24,8 +25,8 @@ st.set_page_config(
     initial_sidebar_state="auto",
     menu_items={
         "About": (
-            "### StudyVerse 3.2\n\n"
-            "Open **Practice** for timed exams, readiness checks and pacing reports. "
+            "### StudyVerse 3.3\n\n"
+            "Open **Rewards** for levels, weekly missions and collectible badges. "
             "Voice input uses browser dictation. Only confirmed text enters the topic field.\n\n"
             "AI explanations and automatic grades can be inaccurate. Check your course materials."
         )
@@ -50,6 +51,7 @@ pages = {
     "Print": printing.printable,
     "Planner": planning.planner_page,
     "Progress": practice.progress,
+    "Rewards": rewards.page,
     "Compare": components.compare,
 }
 try:

@@ -1,12 +1,22 @@
 # StudyVerse
 
-**3.2 · Timed mock exams and readiness reports**
+**3.3 · Weekly missions, XP and collectible badges**
 
 [Open StudyVerse](https://studyverse.streamlit.app/) · [Release checks](https://github.com/rudrasharma26/ai-study-assistant/actions/workflows/checks.yml) · [Deployment guide](docs/operations.md)
 
 StudyVerse turns a question, a PDF or a set of notes into a lesson and a practice plan. Quiz results guide what you revisit, exam dates guide when you study, and the mistake notebook keeps track of what you changed after a wrong answer.
 
 ![StudyVerse observatory at sunset](frontend/horizon.svg)
+
+## Earn your first badge
+
+1. Choose **Explore the demo → View rewards → Review cards**. Reveal one answer and rate it. You’ll earn 10 XP even if you choose **Again**.
+2. Open **Rewards**, choose **First light** and **Pin title**. Return to **Desk** to see your new title and progress toward level 2.
+3. Try **Practice**. Complete five items, get five graded answers right or practice on three different days in a week. Each mission pays 25 XP once, automatically. Missions refresh Monday at 00:00 UTC. Every 100 XP adds a level.
+
+The first 20 distinct questions you answer or cards you rate each UTC day earn 10 XP each. A question and its review card share one spot. A successful retry can count toward the accuracy mission and unlock **Comeback**. Repeating a correct answer adds no extra credit that day. Daily goals and review schedules still work after the XP limit. Opening a page, flipping a card or leaving an exam answer blank earns nothing.
+
+Rewards start with your first practice in 3.3. Earlier scores stay intact. Your six collectible badges and XP stay in your workspace across weeks. Demo progress lasts for the session. Lesson imports do not transfer account rewards. [Scoring](backend/rewards.py) runs without AI calls or external services.
 
 ## Try a timed mock exam
 
@@ -186,6 +196,7 @@ Open **Planner → Study days** to save your daily limit and weekly rest days. S
 | Mistakes | Track repeat misses, write corrections, retry selected questions and revisit recovered answers. |
 | Review | Practice missed questions, write your own flashcards and rate recall. |
 | Planner | Set exam dates and a daily card budget. Download a seven-day calendar file. |
+| Rewards | Track three weekly missions, collect six permanent badges and pin a title to the Desk. |
 | Progress | Find weak spots by lesson, retry mistakes and guesses, check weekly activity and compare confidence with accuracy. Change the daily practice goal in Account. |
 | Compare | Generate a side-by-side explanation, decision guide and export. |
 

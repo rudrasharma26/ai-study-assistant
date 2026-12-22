@@ -4,6 +4,8 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal, get_args
 from uuid import uuid4
 
+from backend import rewards
+
 MAX_LESSONS = 40
 MAX_SUBJECTS = 20
 MAX_TURNS = 12
@@ -129,6 +131,20 @@ def record_answer(book, lesson, index, verdict, day, *, confidence=None):
     record_activity(book, "answers", day)
     if verdict == "correct":
         record_activity(book, "correct", day)
+    rewards.award(
+        book,
+        lesson["id"],
+        index,
+        day,
+        correct=verdict == "correct",
+        recovered=previous in ("incorrect", "partial"),
+    )
+
+
+def record_review(book, lesson, index, rating, day):
+    rate(lesson, index, rating, day)
+    record_activity(book, "reviews", day)
+    rewards.award(book, lesson["id"], index, day)
 
 
 def record_activity(book, key, day):

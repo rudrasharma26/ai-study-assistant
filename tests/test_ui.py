@@ -852,3 +852,22 @@ def test_timeout_does_not_give_free_credit(monkeypatch):
     assert not a.exception and not a.session_state["book"]["activity"]
     assert not any(b.label == "Review mistakes" for b in a.button)
     assert a.session_state["book"]["exam_history"][0]["correct"] == 0
+
+
+def test_rewards_demo_title_and_review():
+    a = start()
+    click(a, "Explore the demo")
+    click(a, "View rewards")
+    click(a, "Review cards")
+    click(a, "Reveal answer")
+    assert "rewards" not in a.session_state["book"]
+    click(a, "Good")
+    click(a, "Rewards")
+    assert a.session_state["book"]["rewards"]["xp"] == 10
+    next(w for w in a.selectbox if w.label == "Title on your desk").select("First light").run()
+    click(a, "Pin title")
+    click(a, "Desk")
+    assert a.session_state["book"]["rewards"]["pinned"] == "First light"
+    click(a, "View rewards")
+    click(a, "Practice now")
+    assert a.session_state["book"]["rewards"]["xp"] == 10

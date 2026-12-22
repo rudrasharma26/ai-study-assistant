@@ -339,8 +339,7 @@ def review():
             with st.container(horizontal=True):
                 for rating in ("Again", "Good", "Easy"):
                     if st.button(rating, type="primary" if rating == "Good" else "secondary"):
-                        L.rate(item, i, rating.lower(), day)
-                        L.record_activity(s.book, "reviews", day)
+                        L.record_review(s.book, item, i, rating.lower(), day)
                         _celebrate()
                         s.review_order = [k for k in order if k != card] + [card]
                         s.flipped = None
