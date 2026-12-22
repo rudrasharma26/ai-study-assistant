@@ -4,6 +4,7 @@ Authlib==1.9.12
 
 # Free model requests, lesson recovery and environment configuration
 requests==2.34.2
+httpx>=0.28,<1
 python-dotenv==1.2.4
 
 # Document export

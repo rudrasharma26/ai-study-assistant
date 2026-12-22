@@ -1,7 +1,5 @@
 """A replayable first lesson and a map of the workspace."""
 
-import re
-
 import streamlit as st
 
 from backend import examples, learning
@@ -11,13 +9,35 @@ from frontend.styles import hero, label
 SOURCE = "StudyVerse starter · Black holes"
 
 
-def matches_example(topic):
-    return bool(
-        re.fullmatch(
-            r"(?:(?:define|explain|what is|what are) )?(?:a )?black holes?",
-            " ".join(topic.casefold().strip(" .?!").split()),
-        )
+def instant_button(title):
+    if title == "Black holes":
+        sample_button("fallback_example")
+        return
+    material = (
+        examples.reflection() if title == "Total internal reflection" else examples.material(title)
     )
+    existing = next(
+        (
+            x
+            for x in s.book["lessons"]
+            if x["title"] == title and x["material"]["explanation"] == material["explanation"]
+        ),
+        None,
+    )
+    if not existing and len(s.book["lessons"]) >= learning.MAX_LESSONS:
+        st.caption("Library full. Make space before adding a lesson.")
+        return
+    if st.button(
+        "Open instant lesson" if existing else "Save and open instant lesson",
+        icon=":material/bolt:",
+        key="instant_" + title,
+    ):
+        if not existing:
+            existing = learning.add_lesson(
+                s.book, title, s.subject, "Learn Mode", "Intermediate", material, "Starter lesson"
+            )
+            save()
+        navigate("Lesson", existing["id"])
 
 
 def sample_button(key):

@@ -95,8 +95,21 @@ def _make(title, mode, level, upload, local):
             return
         mode, level = "Local practice", "Source text"
     else:
-        with st.spinner("Preparing your lesson with a free model…"):
-            material = ai.generate(title, level, mode, passages, image)
+        progress = st.empty()
+
+        def retry():
+            progress.caption(
+                "The first answer was incomplete. Trying a shorter lesson within the same time limit."
+            )
+
+        try:
+            with st.spinner(
+                f"Waiting for free AI · {ai.LESSON_TIMEOUT} seconds maximum for both attempts",
+                show_time=True,
+            ):
+                material = ai.generate(title, level, mode, passages, image, on_retry=retry)
+        finally:
+            progress.empty()
     item = L.add_lesson(s.book, title, s.subject, mode, level, material, source)
     if passages and not local:
         item["passages"] = passages
@@ -143,6 +156,18 @@ def _composer():
             st.caption(
                 "Up to 40 PDF pages. Selected passages are saved with your lesson. For scans, use a page image with AI."
             )
+        instant = examples.instant_title(topic) if not upload else None
+        if instant:
+            with st.container(key="instantLesson", border=True):
+                label("Available now · No AI needed")
+                st.subheader(instant, anchor=False)
+                if instant == "Total internal reflection":
+                    st.write(examples.reflection()["explanation"].split("\n\n")[0])
+                elif instant == "Black holes":
+                    st.write(examples.black_holes()["explanation"].split("\n\n")[0])
+                else:
+                    st.write(examples.LESSONS[instant][1])
+                guide.instant_button(instant)
         if not s.demo:
             a, b = st.columns(2)
             mode = a.segmented_control(
@@ -178,13 +203,12 @@ def _composer():
                     except ai.ModelError as error:
                         st.warning(str(error))
             if generate or local:
-                s.pop("failed_example", None)
                 try:
                     _make(topic.strip(), mode, level, upload, local)
                 except ai.ModelError as error:
                     st.warning(str(error))
-                    if not upload and guide.matches_example(topic):
-                        s.failed_example = True
+                    if instant:
+                        st.caption("The prepared lesson above is ready now. It needs no AI request.")
                     elif upload and not upload.name.lower().endswith((".jpg", ".jpeg", ".png")):
                         st.caption(
                             "Use Local practice above to build questions from the uploaded text without AI."
@@ -193,11 +217,6 @@ def _composer():
                         st.caption(
                             "Try Create lesson again later, or open Getting started for a prepared example."
                         )
-            if s.get("failed_example") and not upload and guide.matches_example(topic):
-                st.info(
-                    "Study the prepared beginner lesson on black holes instead. Includes a NASA reference and three questions. No AI needed."
-                )
-                guide.sample_button("fallback_example")
         else:
             if st.button("Create local practice", type="primary", disabled=upload is None):
                 _make(topic.strip(), "", "", upload, True)

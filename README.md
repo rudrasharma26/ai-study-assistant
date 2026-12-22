@@ -1,6 +1,6 @@
 # StudyVerse
 
-**3.7.1 · Guided first lesson and generation recovery**
+**3.7.2 · Instant lessons and a time limit for AI generation**
 
 [Open StudyVerse](https://studyverse.streamlit.app/) · [Release checks](https://github.com/rudrasharma26/ai-study-assistant/actions/workflows/checks.yml) · [Deployment guide](docs/operations.md)
 
@@ -19,9 +19,11 @@ StudyVerse turns a question, a PDF or a set of notes into a lesson and a practic
 
 Sign in and scroll to **New lesson** on Desk. Type a question, choose **Learn** for an explanation, **Revision** for a recap or **Exam** for a quiz, then select **Create lesson**. To skip AI, attach a text PDF, TXT or Markdown document and choose **Local practice**. In the demo, open **Try your own text or PDF**.
 
-If the free provider sends an empty or truncated lesson, StudyVerse makes at most one shorter retry with the same input, including any image or excerpts. It requests [low reasoning effort](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens) on that retry. Both attempts use the free router and zero price caps. A retry can use another free request. HTTP failures, rate limits and explicit refusals stop immediately.
+**Try an instant lesson.** Type “Define Total Internal Reflection.” and press Enter to apply the topic. Select **Save and open instant lesson** for an explanation, a worked example and three questions based on [OpenStax University Physics](https://openstax.org/books/university-physics-volume-3/pages/1-4-total-internal-reflection). This path works without an AI call. Simple requests for black holes and the three starter topics also have prepared material. Attaching a document or image hides these suggestions. In the demo the topic field is inside **Try your own text or PDF**.
 
-If neither attempt produces a usable lesson, the topic stays in the form. You can retry later, use your own document or try the prepared walkthrough. For a basic black hole definition, the app offers that example directly after a failed request.
+**Create lesson** still asks for a custom AI lesson. A timer shows elapsed time. The two attempts share a single 30-second AI deadline. Upload processing and saving are separate. If the free provider sends an empty or truncated lesson, StudyVerse makes at most one shorter retry with the same input, including any image or excerpts. It requests [low reasoning effort](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens) for lesson generation. Both attempts use the free router and zero price caps. A retry can use another free request. HTTP failures, rate limits and explicit refusals stop immediately.
+
+If neither attempt produces a usable lesson, the topic stays in the form. You can retry later, use your own document or try the prepared walkthrough. A matching prepared lesson remains available after a timeout.
 
 ## What changed in 3.6 and 3.7
 

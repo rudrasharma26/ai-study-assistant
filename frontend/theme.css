@@ -723,3 +723,5 @@
 .stMain :is(.st-key-welcomeGuide,.st-key-tourHint){background:radial-gradient(ellipse at 100% 0,var(--tide),transparent 75%),var(--soft);padding:clamp(1rem,2vw,1.6rem);border-radius:20px;border:1px solid var(--border)}
 .stMain .st-key-tourHint{border-inline-start:4px solid var(--iris)}
 .stMain .st-key-welcomeGuide .sv-label{letter-spacing:.12em}
+
+.stMain .st-key-instantLesson{background:linear-gradient(115deg,var(--soft),transparent);border-inline-start:4px solid var(--sea);padding:1.1rem;border-radius:16px}

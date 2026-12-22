@@ -1,6 +1,6 @@
 """Browser-independent end-to-end widget flows with simulated services."""
 
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 import streamlit as st
@@ -13,6 +13,11 @@ from frontend import session
 @pytest.fixture(autouse=True)
 def isolate(monkeypatch):
     monkeypatch.setattr(session, "_connect", lambda *_: pytest.fail("Unexpected database access"))
+    monkeypatch.setattr(
+        ai_handler.httpx.AsyncClient,
+        "post",
+        AsyncMock(side_effect=AssertionError("Unexpected model call")),
+    )
     monkeypatch.setattr(
         ai_handler.requests, "post", lambda *_a, **_kw: pytest.fail("Unexpected AI call")
     )
@@ -1068,6 +1073,7 @@ def test_failed_black_holes_lesson_has_no_ai_fallback_cost(monkeypatch):
     }
     monkeypatch.setenv("OPENROUTER_API_KEY", "fake")
     monkeypatch.setattr(ai_handler.requests, "post", post)
+    monkeypatch.setattr(ai_handler.httpx.AsyncClient, "post", AsyncMock(side_effect=post))
     a = start()
     a.text_input(key="topic").input("Define Black Holes.")
     click(a, "Create lesson")
@@ -1077,3 +1083,38 @@ def test_failed_black_holes_lesson_has_no_ai_fallback_cost(monkeypatch):
     assert post.call_count == 2
     item = a.session_state["book"]["lessons"][0]
     assert len(item["material"]["quiz"]) == 3 and "NASA" in item["material"]["explanation"]
+
+
+def test_instant_lesson_from_definition_request_and_reopen():
+    a = start()
+    click(a, "Explore the demo")
+    a.text_input(key="topic").input("Define Total Internal Reflection.").run()
+    click(a, "Save and open instant lesson")
+    item = a.session_state["book"]["lessons"][0]
+    assert item["title"] == "Total internal reflection"
+    assert len(item["material"]["quiz"]) == 3
+    click(a, "Desk")
+    a.text_input(key="topic").input("What is total internal reflection?").run()
+    click(a, "Open instant lesson")
+    assert a.session_state["current"] == item["id"] and len(a.session_state["book"]["lessons"]) == 4
+    assert examples.instant_title("Explain total internal reflection in sensors") is None
+
+
+def test_timed_out_lesson_preserves_input_and_instant_option(monkeypatch):
+    store = Mock()
+    store.load.return_value = learning.workspace()
+    monkeypatch.setattr(st, "user", User(email="student@example.invalid"))
+    monkeypatch.setattr(session, "_connect", lambda *_: store)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "fake")
+    failed = AsyncMock(side_effect=ai_handler.httpx.ReadTimeout("private"))
+    monkeypatch.setattr(ai_handler.httpx.AsyncClient, "post", failed)
+    a = start()
+    a.text_input(key="topic").input("Define Total Internal Reflection.")
+    click(a, "Create lesson")
+    assert (
+        "timed out" in a.warning[0].value
+        and a.text_input(key="topic").value == "Define Total Internal Reflection."
+    )
+    assert not a.session_state["book"]["lessons"]
+    click(a, "Save and open instant lesson")
+    assert failed.await_count == 1 and len(a.session_state["book"]["lessons"]) == 1

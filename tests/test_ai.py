@@ -1,5 +1,5 @@
 import json
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -23,6 +23,7 @@ def requests(monkeypatch):
     ]
     monkeypatch.setenv("OPENROUTER_API_KEY", "fake")
     monkeypatch.setattr(ai.requests, "post", post)
+    monkeypatch.setattr(ai.httpx.AsyncClient, "post", AsyncMock(side_effect=post))
     return post
 
 
@@ -48,7 +49,7 @@ def test_free_only_all_flows(requests):
         assert body["model"] == "openrouter/free"
         assert "models" not in body and "plugins" not in body
         assert body["provider"]["max_price"] == dict(prompt=0, completion=0, request=0, image=0)
-        assert req.kwargs["allow_redirects"] is False
+        assert req.kwargs.get("allow_redirects", req.kwargs.get("follow_redirects")) is False
     assert "[p. 7]" in str(requests.call_args_list[0])
     assert "image_url" in str(requests.call_args_list[1])
     assert "Context" in str(requests.call_args) and "PRIVATE" not in str(requests.call_args)
@@ -160,3 +161,48 @@ def test_lesson_provider_failures_not_retried(requests, status, body):
     with pytest.raises(ai.ModelError) as exc:
         ai.generate("Example", "Advanced", "Exam Mode")
     assert requests.call_count == 1 and "private" not in str(exc.value)
+
+
+@pytest.mark.parametrize("retry", [False, True])
+def test_lesson_timeout_cancels_slow_work(monkeypatch, retry):
+    import asyncio
+    from time import monotonic
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "fake")
+    monkeypatch.setattr(ai, "LESSON_TIMEOUT", 0.18)
+    cancelled = []
+    attempts = []
+    retries = []
+
+    async def stalled(*args, **kwargs):
+        attempts.append(monotonic())
+        if retry and len(attempts) == 1:
+            return ai.httpx.Response(200, json={"choices": []})
+        try:
+            # Simulate a connection that stays open even while tokens are arriving.
+            while True:
+                await asyncio.sleep(0.01)
+        finally:
+            cancelled.append(True)
+
+    client = ai.httpx.AsyncClient(transport=ai.httpx.MockTransport(stalled))
+    monkeypatch.setattr(ai.httpx, "AsyncClient", lambda **kwargs: client)
+    start = monotonic()
+    with pytest.raises(ai.ModelError, match="timed out"):
+        ai.generate(
+            "Define Total Internal Reflection.",
+            "Intermediate",
+            "Learn Mode",
+            on_retry=lambda: retries.append(True),
+        )
+    assert monotonic() - start < 2
+    assert len(attempts) == 1 + int(retry) and len(retries) == int(retry)
+    assert cancelled == [True]
+
+
+def test_lesson_network_drop_safe(requests, monkeypatch):
+    failed = AsyncMock(side_effect=ai.httpx.ReadError("private data"))
+    monkeypatch.setattr(ai.httpx.AsyncClient, "post", failed)
+    with pytest.raises(ai.ModelError, match="interrupted"):
+        ai.generate("Example", "Beginner", "Learn Mode")
+    assert failed.await_count == 1

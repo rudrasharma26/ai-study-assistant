@@ -160,3 +160,56 @@ Gas orbiting outside the horizon can heat up and glow. This swirling material is
             },
         ],
     }
+
+
+def reflection():
+    return {
+        "explanation": """Total internal reflection occurs when light travels toward a medium with a lower refractive index and hits the boundary at an angle greater than the critical angle. The light reflects back into the original medium.
+
+**How to measure the angle**
+
+Draw a line perpendicular to the surface. This is the normal. Measure the angle between the incoming ray and that line. At the critical angle the refracted ray runs along the surface. Beyond that angle there is no propagating refracted ray.
+
+**Try a glass prism**
+
+For a ray going from glass (index 1.50) to air (index 1.00), the critical angle is arcsin(1.00 / 1.50), about 41.8°. At 45° the ray reflects internally. At 30° some light passes into the air.
+
+[See the ray diagrams in OpenStax University Physics](https://openstax.org/books/university-physics-volume-3/pages/1-4-total-internal-reflection)""",
+        "summary": "Light stays inside the higher-index medium when the angle of incidence exceeds the critical angle.",
+        "important_points": "- Start in the higher-index medium.\n- Measure angles from the normal.\n- The incidence angle must be strictly greater than the critical angle.",
+        "quiz": [
+            {
+                "type": "mcq",
+                "question": "Glass to air has a critical angle of 41.8°. Which angle produces total internal reflection?",
+                "options": {"A": "20°", "B": "35°", "C": "41.8°", "D": "45°"},
+                "answer": "D",
+            },
+            {
+                "type": "short",
+                "question": "What is the perpendicular line used to measure incidence called?",
+                "answer": "Normal",
+            },
+            {
+                "type": "short",
+                "question": "Must the second medium have a higher or lower refractive index?",
+                "answer": "Lower",
+            },
+        ],
+    }
+
+
+def instant_title(topic):
+    """Only match straightforward definition requests, never specialized questions."""
+    import re
+
+    text = " ".join(topic.strip(" .?!").casefold().split())
+    text = re.sub(r"^(?:(?:define|explain|what is|what are|definition of) )?(?:a |the )?", "", text)
+    titles = {title.casefold(): title for title in LESSONS}
+    titles.update(
+        {
+            "black hole": "Black holes",
+            "black holes": "Black holes",
+            "total internal reflection": "Total internal reflection",
+        }
+    )
+    return titles.get(text)
