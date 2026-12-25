@@ -46,7 +46,7 @@ def test_free_only_all_flows(requests):
         assert req.args == ("https://openrouter.ai/api/v1/chat/completions",)
         body = req.kwargs["json"]
         assert "input_audio" not in str(body)
-        assert body["model"] == "openrouter/free"
+        assert body["model"] in {"openrouter/free", "nvidia/nemotron-3-ultra-550b-a55b:free"}
         assert "models" not in body and "plugins" not in body
         assert body["provider"]["max_price"] == dict(prompt=0, completion=0, request=0, image=0)
         assert req.kwargs.get("allow_redirects", req.kwargs.get("follow_redirects")) is False
@@ -127,11 +127,12 @@ def test_lesson_recovery(requests, bad):
     assert requests.call_count == 2
     for call in requests.call_args_list:
         payload = call.kwargs["json"]
-        assert payload["model"] == "openrouter/free" and not any(
+        assert payload["model"] in {ai.TEXT_MODEL, "openrouter/free"} and not any(
             payload["provider"]["max_price"].values()
         )
         assert "[p. 1] excerpt" in str(payload) and "Define Black Holes." in str(payload)
-    assert payload["reasoning"]["effort"] == "low"
+    assert [c.kwargs["json"]["model"] for c in requests.call_args_list] == [ai.TEXT_MODEL, ai.MODEL]
+    assert payload["reasoning"]["enabled"] is False
 
 
 def test_lesson_retry_limit_and_image_preserved(requests):
@@ -149,7 +150,7 @@ def test_lesson_retry_limit_and_image_preserved(requests):
     [
         (429, {}),
         (401, {}),
-        (503, {}),
+        (402, {}),
         (200, {"error": {"message": "private"}}),
         (200, {"choices": [{"finish_reason": "content_filter", "message": {"content": "private"}}]}),
         (200, {"choices": [{"message": {"refusal": "private"}}]}),
@@ -205,4 +206,55 @@ def test_lesson_network_drop_safe(requests, monkeypatch):
     monkeypatch.setattr(ai.httpx.AsyncClient, "post", failed)
     with pytest.raises(ai.ModelError, match="interrupted"):
         ai.generate("Example", "Beginner", "Learn Mode")
-    assert failed.await_count == 1
+    assert failed.await_count == 2
+
+
+@pytest.mark.parametrize("status", [404, 408, 429, 500, 502, 503, 504])
+def test_temporary_failure_uses_pool(requests, status):
+    first = ai.httpx.Response(status, json={"error": {"metadata": {"provider_name": "busy"}}})
+    requests.side_effect = [first, requests.return_value]
+    assert ai.generate("Waves", "Beginner", "Learn Mode")["explanation"] == "Example"
+    assert [c.kwargs["json"]["model"] for c in requests.call_args_list] == [ai.TEXT_MODEL, ai.MODEL]
+
+
+def test_stalled_primary_switches_and_finishes(monkeypatch):
+    import asyncio
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "fake")
+    monkeypatch.setattr(ai, "FIRST_TIMEOUT", 0.05)
+    seen = []
+
+    async def send(request):
+        body = json.loads(request.content)
+        assert not any(body["provider"]["max_price"].values())
+        seen.append(body["model"])
+        if len(seen) == 1:
+            await asyncio.sleep(1)
+            pytest.fail("Primary request was not cancelled")
+        return ai.httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {"message": {"content": "### Explanation\nLight bends.\n### Summary\nRefraction"}}
+                ]
+            },
+        )
+
+    client = ai.httpx.AsyncClient(transport=ai.httpx.MockTransport(send))
+    monkeypatch.setattr(ai.httpx, "AsyncClient", lambda **kwargs: client)
+    assert ai.generate("Optics", "Beginner", "Learn Mode")["explanation"] == "Light bends."
+    assert seen == [ai.TEXT_MODEL, ai.MODEL]
+
+
+@pytest.mark.parametrize(
+    "status,error",
+    [
+        (400, {"message": "retired is not a valid model ID"}),
+        (200, {"code": 502, "message": "upstream error"}),
+    ],
+)
+def test_free_route_recovery(requests, status, error):
+    requests.side_effect = [ai.httpx.Response(status, json={"error": error}), requests.return_value]
+    assert ai.generate("Caves", "Intermediate", "Learn Mode")["explanation"] == "Example"
+    assert requests.call_count == 2
+    assert requests.call_args.kwargs["json"]["model"] == "openrouter/free"

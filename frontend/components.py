@@ -99,7 +99,7 @@ def _make(title, mode, level, upload, local):
 
         def retry():
             progress.caption(
-                "The first answer was incomplete. Trying a shorter lesson within the same time limit."
+                "Trying a shorter lesson through the free model pool. This is the final attempt."
             )
 
         try:
@@ -184,7 +184,7 @@ def _composer():
                 s.difficulty = s.pop("level_hint")
             level = b.select_slider("Level", prompts.DIFFICULTY_LEVELS, key="difficulty")
             st.caption(
-                "AI sends your topic and any selected excerpts or image to OpenRouter. An incomplete lesson gets one free retry. Local practice uses no AI."
+                "AI sends your topic and any selected excerpts or image to OpenRouter. Slow or incomplete responses can trigger one free retry. Local practice uses no AI."
             )
             with st.container(horizontal=True):
                 generate = st.button(

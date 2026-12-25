@@ -1117,4 +1117,4 @@ def test_timed_out_lesson_preserves_input_and_instant_option(monkeypatch):
     )
     assert not a.session_state["book"]["lessons"]
     click(a, "Save and open instant lesson")
-    assert failed.await_count == 1 and len(a.session_state["book"]["lessons"]) == 1
+    assert failed.await_count == 2 and len(a.session_state["book"]["lessons"]) == 1
