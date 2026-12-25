@@ -19,6 +19,9 @@ def isolate(monkeypatch):
         AsyncMock(side_effect=AssertionError("Unexpected model call")),
     )
     monkeypatch.setattr(
+        ai_handler.httpx.AsyncClient, "send", AsyncMock(side_effect=AssertionError("Unexpected stream"))
+    )
+    monkeypatch.setattr(
         ai_handler.requests, "post", lambda *_a, **_kw: pytest.fail("Unexpected AI call")
     )
 
@@ -85,7 +88,7 @@ def test_signed_in(monkeypatch):
     assert store.save.call_count == 2
     click(a, "Favorite")
     a.segmented_control[0].select("Discuss").run()
-    monkeypatch.setattr(ai_handler, "followup", lambda *_: iter(["Sorted ", "values."]))
+    monkeypatch.setattr(ai_handler, "followup", lambda *_, **kwargs: iter(["Sorted ", "values."]))
     a.chat_input[0].set_value("What order?").run()
     assert not a.exception
     click(a, "Desk")
@@ -1064,13 +1067,10 @@ def test_failed_black_holes_lesson_has_no_ai_fallback_cost(monkeypatch):
     monkeypatch.setattr(st, "user", User(email="student@example.invalid"))
     monkeypatch.setattr(session, "_connect", lambda *_: store)
     post = Mock()
-    response = post.return_value
-    response.status_code = 200
-    response.__enter__ = Mock(return_value=response)
-    response.__exit__ = Mock(return_value=False)
-    response.json.return_value = {
-        "choices": [{"finish_reason": "length", "message": {"content": "A partial answer"}}]
-    }
+    post.return_value = ai_handler.httpx.Response(
+        200, json={"choices": [{"finish_reason": "length", "message": {"content": "A partial answer"}}]}
+    )
+    monkeypatch.setattr(ai_handler.httpx.AsyncClient, "send", AsyncMock(side_effect=post))
     monkeypatch.setenv("OPENROUTER_API_KEY", "fake")
     monkeypatch.setattr(ai_handler.requests, "post", post)
     monkeypatch.setattr(ai_handler.httpx.AsyncClient, "post", AsyncMock(side_effect=post))
@@ -1108,6 +1108,7 @@ def test_timed_out_lesson_preserves_input_and_instant_option(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "fake")
     failed = AsyncMock(side_effect=ai_handler.httpx.ReadTimeout("private"))
     monkeypatch.setattr(ai_handler.httpx.AsyncClient, "post", failed)
+    monkeypatch.setattr(ai_handler.httpx.AsyncClient, "send", failed)
     a = start()
     a.text_input(key="topic").input("Define Total Internal Reflection.")
     click(a, "Create lesson")
@@ -1118,3 +1119,25 @@ def test_timed_out_lesson_preserves_input_and_instant_option(monkeypatch):
     assert not a.session_state["book"]["lessons"]
     click(a, "Save and open instant lesson")
     assert failed.await_count == 2 and len(a.session_state["book"]["lessons"]) == 1
+
+
+def test_saved_reuse_and_fresh_copy(monkeypatch):
+    store = Mock()
+    store.load.return_value = learning.workspace()
+    monkeypatch.setattr(st, "user", User(email="a@example.invalid"))
+    monkeypatch.setattr(session, "_connect", lambda *_: store)
+    generate = Mock(return_value=examples.material("Binary search"))
+    monkeypatch.setattr(ai_handler, "generate", generate)
+    a = start()
+    a.text_input(key="topic").input("Search")
+    click(a, "Create lesson")
+    original = a.session_state["current"]
+    click(a, "Desk")
+    a.text_input(key="topic").input("Search").run()
+    click(a, "Reopen saved lesson")
+    assert a.session_state["current"] == original and generate.call_count == 1
+    click(a, "Desk")
+    a.text_input(key="topic").input("Search").run()
+    click(a, "Generate fresh copy")
+    assert a.session_state["current"] != original and generate.call_count == 2
+    assert len(a.session_state["book"]["lessons"]) == 2

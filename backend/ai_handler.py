@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+from time import monotonic
 
 import httpx
 import requests
@@ -14,7 +15,7 @@ from backend.parser import check_answer, parse_compare_material, parse_study_mat
 load_dotenv()
 URL = "https://openrouter.ai/api/v1/chat/completions"
 MODEL = "openrouter/free"
-TEXT_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free"
+TEXT_MODEL = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
 FIRST_TIMEOUT = 25
 LESSON_TIMEOUT = 55
 SYSTEM = (
@@ -118,7 +119,7 @@ def _answer(response, *, recover=False):
     raise IncompleteResponse("The free model didn’t finish its answer. Please try again.")
 
 
-def generate(topic, level, mode, passages=(), image=None, *, on_retry=None):
+def generate(topic, level, mode, passages=(), image=None, *, on_retry=None, preview=None, history=None):
     prompt = prompts.build_prompt(topic, level, mode)
     prompt += "\nStart directly with ### Explanation. Keep the lesson before the quiz under 220 words and each quiz answer under 20 words."
     if passages:
@@ -130,7 +131,7 @@ def generate(topic, level, mode, passages=(), image=None, *, on_retry=None):
     if image:
         prompt += "\nTeach from the attached image. State any details you cannot read."
     try:
-        return asyncio.run(_lesson(prompt, mode, image, on_retry))
+        return asyncio.run(_lesson(prompt, mode, image, on_retry, preview, history))
     except (TimeoutError, httpx.TimeoutException):
         raise ModelError("Free AI timed out. Your topic is still here. No lesson was saved.") from None
     except httpx.HTTPError:
@@ -158,46 +159,143 @@ def _temporary_failure(status, error):
         return False
 
 
-async def _lesson(prompt, mode, image, on_retry):
-    # A read timeout alone can be extended indefinitely by provider keepalives.
+def routes(history, image=False):
+    if image:
+        return MODEL, MODEL
+    # Prefer the last working text route while its result is recent.
+    for row in reversed(history or []):
+        if monotonic() - row["at"] > 300:
+            break
+        if row["image"] or row["status"] == "Rejected":
+            continue
+        pair = (MODEL, TEXT_MODEL) if row["route"] == MODEL else (TEXT_MODEL, MODEL)
+        return pair if row["status"] == "Ready" else pair[::-1]
+    return TEXT_MODEL, MODEL
+
+
+async def _stream_text(response, preview):
+    text = ""
+    last = None
+    stopped = False
+    try:
+        async for line in response.aiter_lines():
+            if not line.startswith("data:"):
+                continue
+            raw = line[5:].strip()
+            if raw == "[DONE]":
+                if stopped and text.strip():
+                    return text.strip()
+                break
+            packet = json.loads(raw)
+            if packet.get("error"):
+                if _temporary_failure(200, packet["error"]):
+                    break
+                raise ModelError("The free provider reported an error. Try again later.")
+            for choice in packet.get("choices", []):
+                delta = choice.get("delta") or {}
+                finish = choice.get("finish_reason")
+                if finish == "length":
+                    raise IncompleteResponse("Lesson was cut short.")
+                if delta.get("refusal") or finish not in (None, "stop"):
+                    raise ModelError("The free model could not complete this request.")
+                piece = delta.get("content")
+                if isinstance(piece, str) and piece:
+                    text += piece
+                    now = monotonic()
+                    if last is None or now - last >= 0.15:
+                        preview(text)
+                        last = now
+                stopped |= finish == "stop"
+    except (ValueError, TypeError, AttributeError):
+        pass
+    raise IncompleteResponse("Lesson stream interrupted.")
+
+
+def _buffered(response, image, retry):
+    if not retry and response.status_code != 200:
+        try:
+            error = response.json().get("error")
+        except (ValueError, AttributeError):
+            error = None
+        if _temporary_failure(response.status_code, error):
+            raise IncompleteResponse("Route unavailable.")
+    _check_status(response.status_code, image)
+    return _answer(response, recover=not retry)
+
+
+async def _receive(client, params, image, preview, retry):
+    if preview is None or retry:
+        response = await client.post(URL, **params, follow_redirects=False)
+        return _buffered(response, image, retry)
+    async with client.stream("POST", URL, **params, follow_redirects=False) as response:
+        if response.status_code == 200 and "text/event-stream" in response.headers.get(
+            "content-type", ""
+        ):
+            return await _stream_text(response, preview)
+        await response.aread()
+        return _buffered(response, image, retry)
+
+
+async def _lesson(prompt, mode, image, on_retry, preview, history):
     async with (
         asyncio.timeout(LESSON_TIMEOUT),
         httpx.AsyncClient(timeout=httpx.Timeout(LESSON_TIMEOUT, connect=6)) as client,
     ):
-        for compact in (False, True):
+        for index, route in enumerate(routes(history, bool(image))):
+            retry = index == 1
             request = prompt
-            if compact:
+            if retry:
                 if on_retry:
                     on_retry()
                 request += "\nReturn a compact lesson. Limit the explanation to 120 words, summary to one sentence and key points to three bullets. Keep the specified quiz format and count."
-            params = _params(request, 3200 if mode == "Exam Mode" else 2000, image=image)
-            if not compact and not image:
-                params["json"]["model"] = TEXT_MODEL
-            params["json"]["reasoning"] = {"enabled": False}
-            if compact or image:
-                params["json"]["reasoning"]["exclude"] = True
+            count = prompts.quiz_count(mode)
+            request += f"\nFinish with ### Quiz on its own line. Write all {count} questions Q1 through Q{count}, each with **Answer:** on the following line."
+            if mode == "Exam Mode":
+                request += " Q1 to Q5 must be MCQs and Q6 to Q10 must be short answer."
+            params = _params(
+                request,
+                3200 if mode == "Exam Mode" else 2000,
+                image=image,
+                stream=preview is not None and not retry,
+            )
+            params["json"]["model"] = route
+            params["json"]["reasoning"] = {"enabled": False, "exclude": True}
+            started = monotonic()
+            status = "Interrupted"
             try:
-                # Reserve time for a separate request even if the first connection stays open.
-                async with asyncio.timeout(None if compact else FIRST_TIMEOUT):
-                    response = await client.post(URL, **params, follow_redirects=False)
-            except (TimeoutError, httpx.TransportError):
-                if compact:
-                    raise
-                continue
-            if not compact and response.status_code != 200:
-                try:
-                    error = response.json().get("error")
-                except (ValueError, AttributeError):
-                    error = None
-                if _temporary_failure(response.status_code, error):
-                    continue
-            _check_status(response.status_code, image)
-            try:
-                result = parse_study_material(_answer(response, recover=not compact))
+                async with asyncio.timeout(None if retry else FIRST_TIMEOUT):
+                    text = await _receive(client, params, image, preview, retry)
+                result = parse_study_material(text)
+                if result["explanation"] and len(result["quiz"]) == count and result["summary"]:
+                    status = "Ready"
+                    return result
+                status = "Incomplete"
             except IncompleteResponse:
-                continue
-            if (result["explanation"] or result["summary"]) and (mode != "Exam Mode" or result["quiz"]):
-                return result
+                status = "Incomplete or unavailable"
+            except (TimeoutError, httpx.TransportError) as exc:
+                if isinstance(exc, (TimeoutError, httpx.TimeoutException)):
+                    status = "Timed out"
+                if retry:
+                    raise
+            except ModelError:
+                status = "Rejected"
+                raise
+            except asyncio.CancelledError:
+                status = "Timed out"
+                raise
+            finally:
+                if history is not None:
+                    end = monotonic()
+                    history.append(
+                        dict(
+                            route=route,
+                            image=bool(image),
+                            status=status,
+                            at=end,
+                            seconds=round(end - started, 1),
+                        )
+                    )
+                    del history[:-8]
     raise IncompleteResponse(
         "Free AI didn’t finish a usable lesson after two attempts. Your topic is still here. No partial lesson was saved."
     )
@@ -234,7 +332,20 @@ def grade(item, answer, use_ai=False):
     return verdict, "Estimated by word overlap. Compare your reasoning with the answer."
 
 
-def followup(lesson, question):
+def tutor_hint(lesson):
+    """Only send a teaching strategy, never a grade, quiz response or private note."""
+    results = lesson.get("results", {})
+    missed = [key for key, value in results.items() if value in ("incorrect", "partial")]
+    if missed:
+        if any(lesson.get("mistakes", {}).get(key, {}).get("misses", 0) > 1 for key in missed):
+            return "Rebuild the concept from first principles with an analogy. Contrast a common misconception and end with one check question."
+        return "Show a worked example in small steps and end with one check question."
+    if len(results) >= 3:
+        return "Give a concise explanation and end with a harder application question."
+    return "Explain the intuition with a concrete example and end with one check question."
+
+
+def followup(lesson, question, *, coach=False):
     context = lesson["material"]["explanation"][:6000]
     if lesson.get("passages"):
         from backend.sources import select_passages
@@ -249,6 +360,8 @@ def followup(lesson, question):
         f"Lesson: {lesson['title']}\nContext:\n{context}\nRecent dialogue:\n{previous}\n"
         f"Answer this study question with an example, in under 250 words: {question}"
     )
+    if coach:
+        prompt += "\nTeaching approach: " + tutor_hint(lesson)
     chunks = 0
     try:
         with _request(prompt, 1100, stream=True) as response:

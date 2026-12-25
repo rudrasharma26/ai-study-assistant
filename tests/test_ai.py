@@ -6,6 +6,10 @@ import pytest
 from backend import ai_handler as ai
 from utils import export
 
+QUIZ = "\n### Quiz\n" + "".join(
+    f"**Q{i} [SHORT]:** Prompt {i}?\n**Answer:** Answer {i}\n" for i in range(1, 4)
+)
+
 
 @pytest.fixture
 def requests(monkeypatch):
@@ -14,7 +18,7 @@ def requests(monkeypatch):
     response.status_code = 200
     response.__enter__.return_value = response
     response.json.return_value = {
-        "choices": [{"message": {"content": "### Explanation\nExample\n### Summary\nSummary"}}]
+        "choices": [{"message": {"content": "### Explanation\nExample\n### Summary\nSummary" + QUIZ}}]
     }
     response.iter_lines.return_value = [
         b": keepalive",
@@ -46,7 +50,7 @@ def test_free_only_all_flows(requests):
         assert req.args == ("https://openrouter.ai/api/v1/chat/completions",)
         body = req.kwargs["json"]
         assert "input_audio" not in str(body)
-        assert body["model"] in {"openrouter/free", "nvidia/nemotron-3-ultra-550b-a55b:free"}
+        assert body["model"] in {"openrouter/free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"}
         assert "models" not in body and "plugins" not in body
         assert body["provider"]["max_price"] == dict(prompt=0, completion=0, request=0, image=0)
         assert req.kwargs.get("allow_redirects", req.kwargs.get("follow_redirects")) is False
@@ -95,6 +99,7 @@ def test_unicode_comparison():
     "bad",
     [
         {"choices": []},
+        {"choices": [{"message": {"content": "### Explanation\nTopic\n### Summary\nMissing quiz"}}]},
         {"choices": [{"message": {"content": None, "reasoning": "not an answer"}}]},
         {
             "choices": [
@@ -115,7 +120,7 @@ def test_lesson_recovery(requests, bad):
                         "content": [
                             {"type": "reasoning", "text": "hidden"},
                             {"type": "text", "text": "### Explanation\nA complete definition.\n"},
-                            {"type": "text", "text": "### Summary\nA short summary."},
+                            {"type": "text", "text": "### Summary\nA short summary." + QUIZ},
                         ]
                     },
                 }
@@ -235,7 +240,11 @@ def test_stalled_primary_switches_and_finishes(monkeypatch):
             200,
             json={
                 "choices": [
-                    {"message": {"content": "### Explanation\nLight bends.\n### Summary\nRefraction"}}
+                    {
+                        "message": {
+                            "content": "### Explanation\nLight bends.\n### Summary\nRefraction" + QUIZ
+                        }
+                    }
                 ]
             },
         )

@@ -79,6 +79,12 @@ def parse_sections(raw_text: str) -> dict:
     if not raw_text or not raw_text.strip():
         return sections
 
+    # Some providers bold the four section names instead of using Markdown headings.
+    raw_text = re.sub(
+        r"(?im)^[ \t]*\*\*(Explanation|Summary|Important Points|Key Points|Quiz):?\*\*:?[ \t]*$",
+        r"### \1",
+        raw_text,
+    )
     matches = list(_HEADING_PATTERN.finditer(raw_text))
 
     if not matches:
@@ -245,6 +251,11 @@ def parse_quiz(quiz_text: str) -> list:
     quiz_text = re.sub(
         r"(?im)^\s*(?:Q(?:uestion)?\s*)?(\d+)[.):]\s*(?:\[(MCQ|SHORT)\]\s*:?)?",
         lambda m: "**Q" + m[1] + (" [" + m[2] + "]" if m[2] else "") + ":** ",
+        quiz_text,
+    )
+    quiz_text = re.sub(
+        r"(?im)^[ \t]*Q(\d+)[ \t]*\[(MCQ|SHORT)\][ \t]*:?[ \t]*",
+        r"**Q\1 [\2]:** ",
         quiz_text,
     )
     items = []

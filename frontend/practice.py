@@ -38,6 +38,13 @@ def _conversation(item):
     if len(item["turns"]) >= L.MAX_TURNS:
         st.info("This conversation is full. Export your workspace before clearing it.")
     else:
+        personalize = st.toggle(
+            "Adapt to my quiz results",
+            key="adapt_" + item["id"],
+            help="Choose a teaching approach locally. Only the instruction below is added to your question.",
+        )
+        if personalize:
+            st.caption(ai.tutor_hint(item))
         question = st.chat_input("Ask about this lesson", max_chars=900, key="ask_" + item["id"])
         if question and question.strip():
             with st.chat_message("user"):
@@ -45,7 +52,7 @@ def _conversation(item):
             with st.chat_message("assistant"):
                 output = st.empty()
                 reply = ""
-                for chunk in ai.followup(item, question):
+                for chunk in ai.followup(item, question, coach=personalize):
                     reply += chunk
                     output.markdown(safe(reply))
             item["turns"].append([question, reply])

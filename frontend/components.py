@@ -54,6 +54,41 @@ def _prefill(topic):
     s.topic = topic
 
 
+def _saved_lesson(book, title, subject, mode, level):
+    # Look up current library records so deletes, moves and account changes take effect immediately.
+    return next(
+        (
+            item
+            for item in book["lessons"]
+            if not item.get("source")
+            and not item.get("passages")
+            and item["title"] == title.strip()
+            and item["subject"] == subject
+            and item["mode"] == mode
+            and item["level"] == level
+        ),
+        None,
+    )
+
+
+def _diagnostics():
+    rows = s.get("ai_attempts", [])
+    if not rows:
+        return
+    with st.expander("Generation details", icon=":material/monitoring:"):
+        first, _ = ai.routes(rows)
+        label("Next text request · " + ("Free pool" if first == ai.MODEL else "Nemotron Nano"))
+        st.caption("Latest attempts in this session, newest first. Availability can change.")
+        for row in reversed(rows):
+            name = "Free pool" if row["route"] == ai.MODEL else "Nemotron Nano"
+            if row["image"]:
+                name += " · image"
+            st.write(f"{name} · {row['seconds']:.1f}s · {row['status']}")
+        if st.button("Reset routing history"):
+            s.pop("ai_attempts", None)
+            st.rerun()
+
+
 def _make(title, mode, level, upload, local):
     if len(s.book["lessons"]) >= L.MAX_LESSONS:
         st.warning("Your library is full. Export and remove a lesson to make space.")
@@ -96,20 +131,38 @@ def _make(title, mode, level, upload, local):
         mode, level = "Local practice", "Source text"
     else:
         progress = st.empty()
+        draft = st.empty()
+
+        def preview(text):
+            # Plain text prevents partial Markdown from fetching images during generation.
+            body = re.split(r"(?im)^#{2,4}\s*(?:quiz|summary|important points|key points)", text)[0]
+            body = re.sub(r"^#+\s*Explanation\s*", "", body.strip(), flags=re.I).replace("**", "")
+            if body:
+                progress.caption("Live preview · Your lesson will open when it’s complete.")
+                draft.text(body[:750] + ("…" if len(body) > 750 else ""))
 
         def retry():
-            progress.caption(
-                "Trying a shorter lesson through the free model pool. This is the final attempt."
-            )
+            draft.empty()
+            progress.caption("Trying a shorter lesson on a free route. This is the final attempt.")
 
         try:
             with st.spinner(
-                f"Waiting for free AI · {ai.LESSON_TIMEOUT} seconds maximum for both attempts",
+                f"Creating your lesson · {ai.LESSON_TIMEOUT} seconds maximum for both attempts",
                 show_time=True,
             ):
-                material = ai.generate(title, level, mode, passages, image, on_retry=retry)
+                material = ai.generate(
+                    title,
+                    level,
+                    mode,
+                    passages,
+                    image,
+                    on_retry=retry,
+                    preview=preview,
+                    history=s.setdefault("ai_attempts", []),
+                )
         finally:
             progress.empty()
+            draft.empty()
     item = L.add_lesson(s.book, title, s.subject, mode, level, material, source)
     if passages and not local:
         item["passages"] = passages
@@ -186,12 +239,24 @@ def _composer():
             st.caption(
                 "AI sends your topic and any selected excerpts or image to OpenRouter. Slow or incomplete responses can trigger one free retry. Local practice uses no AI."
             )
+            saved = None if upload else _saved_lesson(s.book, topic, s.subject, mode, level)
+            if saved:
+                st.caption(
+                    f"Saved on {saved['created']} · Reopen with notes and progress, or create a separate copy with AI."
+                )
             with st.container(horizontal=True):
-                generate = st.button(
-                    "Create lesson",
-                    icon=":material/auto_awesome:",
+                if saved and st.button(
+                    "Reopen saved lesson",
+                    icon=":material/history:",
                     type="primary",
                     shortcut="Ctrl+Enter",
+                ):
+                    navigate("Lesson", saved["id"])
+                generate = st.button(
+                    "Generate fresh copy" if saved else "Create lesson",
+                    icon=":material/auto_awesome:",
+                    type="secondary" if saved else "primary",
+                    shortcut=None if saved else "Ctrl+Enter",
                 )
                 local = st.button(
                     "Local practice", icon=":material/description:", disabled=upload is None
@@ -217,6 +282,7 @@ def _composer():
                         st.caption(
                             "Try Create lesson again later, or open Getting started for a prepared example."
                         )
+            _diagnostics()
         else:
             if st.button("Create local practice", type="primary", disabled=upload is None):
                 _make(topic.strip(), "", "", upload, True)

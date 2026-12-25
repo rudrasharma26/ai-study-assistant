@@ -78,6 +78,10 @@ _EXAM_MODE_MCQ_COUNT = 5
 _EXAM_MODE_SHORT_COUNT = 5
 
 
+def quiz_count(mode: str) -> int:
+    return _QUIZ_QUESTION_COUNT.get(mode, 3)
+
+
 def _build_quiz_instructions(study_mode: str, quiz_count: int) -> str:
     """
     Build the Quiz-section instructions for the prompt.
@@ -148,8 +152,7 @@ def build_prompt(
     mode_instruction = _STUDY_MODE_INSTRUCTIONS.get(
         study_mode, _STUDY_MODE_INSTRUCTIONS[DEFAULT_STUDY_MODE]
     )
-    quiz_count = _QUIZ_QUESTION_COUNT.get(study_mode, 3)
-    quiz_instructions = _build_quiz_instructions(study_mode, quiz_count)
+    quiz_instructions = _build_quiz_instructions(study_mode, quiz_count(study_mode))
 
     topic = topic.strip()
 

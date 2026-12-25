@@ -1,6 +1,6 @@
 # StudyVerse
 
-**3.7.3 · Free AI lesson recovery**
+**3.8.0 · Live lessons and adaptive tutoring**
 
 [Open StudyVerse](https://studyverse.streamlit.app/) · [Release checks](https://github.com/rudrasharma26/ai-study-assistant/actions/workflows/checks.yml) · [Deployment guide](docs/operations.md)
 
@@ -21,9 +21,17 @@ Sign in and scroll to **New lesson** on Desk. Type a question, choose **Learn** 
 
 **Try an instant lesson.** Type “Define Total Internal Reflection.” and press Enter to apply the topic. Select **Save and open instant lesson** for an explanation, a worked example and three questions based on [OpenStax University Physics](https://openstax.org/books/university-physics-volume-3/pages/1-4-total-internal-reflection). This path works without an AI call. Simple requests for black holes and the three starter topics also have prepared material. Attaching a document or image hides these suggestions. In the demo the topic field is inside **Try your own text or PDF**.
 
-**Create lesson** generates a custom lesson for your topic. Text and document requests first use `nvidia/nemotron-3-ultra-550b-a55b:free` with reasoning disabled. Images go directly to `openrouter/free`. The first attempt has 25 seconds. If it stalls, disconnects, returns an incomplete answer or encounters a temporary provider failure, StudyVerse can make one shorter request through `openrouter/free` with the same topic and any selected excerpts or image. The pool can select the same model.
+**Create lesson** shows a plain-text preview of the first part of the explanation as the model writes. A draft disappears if generation fails. StudyVerse checks for an explanation, a summary and the requested number of parsed questions before saving (3 Learn, 4 Revision, 10 Exam).
 
-Both attempts share a 55-second limit, excluding file processing and saving. The timer shows elapsed time. Each attempt uses free quota with zero price caps. Account rate limits, authentication errors and explicit refusals stop immediately. Free capacity varies and a response is never guaranteed.
+### What's new in 3.8
+
+- **Reopen saved lesson** appears on Desk when the exact topic, subject, mode and level match a lesson in your library. Press Enter after typing to check for a match. Reopening keeps your notes and grades and uses no AI. **Generate fresh copy** makes a separate lesson. Uploads and prepared examples are excluded from reuse.
+- **Adapt to my quiz results** in **Discuss** is optional. The app selects a teaching instruction locally based on the current lesson’s results. A repeated miss prompts an analogy and a misconception check. Three or more correct results with no current misses prompt a challenge. You can read the instruction before sending. No scores, private corrections or student quiz responses are added to the request.
+- **Generation details** on Desk shows the last eight attempts in this session with their route, time and result. Reset the history to restore the default order. No prompts or outputs are kept in this history.
+
+Text and document requests start with `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` or `openrouter/free`. For five minutes after a text attempt, StudyVerse favors a successful route or switches away from a failing one. Images use the free pool throughout. A pool request can select the same model again.
+
+The first attempt has 25 seconds. A stall, disconnection, incomplete response or temporary provider failure can trigger one shorter, non-streaming retry with the same input. Both attempts share a 55-second limit, excluding file processing and saving. Each uses free quota with zero price caps. Account rate limits, authentication errors and explicit refusals stop immediately. Free capacity varies and a response is never guaranteed.
 
 If neither attempt produces a usable lesson, the topic stays in the form. You can retry later, use your own document or try the prepared walkthrough. A matching prepared lesson remains available after a timeout.
 

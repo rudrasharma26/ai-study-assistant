@@ -38,7 +38,7 @@ Check the main commit and GitHub Actions, then verify the About menu and a new f
 ## Release checklist
 
 1. Run lint, formatting checks and tests from a clean checkout. Public-repository CI repeats the checks. Private-repository runs are disabled to avoid introducing hosted runner charges.
-2. Check **About** for release 3.7.3 and run these demo checks. Use a fresh session for each walkthrough.
+2. Check **About** for release 3.8.0 and run these demo checks. Use a fresh session for each walkthrough.
 
    - Try the [instant lesson](../README.md#create-your-own-lesson) on total internal reflection. Reopen it and check that the library contains one copy. Use the automated timeout tests to verify cancellation on both attempts without spending model requests.
    - Follow [Start here](../README.md#start-here) through the first quiz answer and Review. Reopen the walkthrough and verify the example appears only once. Run the generation tests with simulated empty and truncated replies.
@@ -53,7 +53,7 @@ Check the main commit and GitHub Actions, then verify the About menu and a new f
    - Repeat a [pack import](../README.md#try-a-study-pack) and check duplicate handling. Confirm that [notebook corrections](../README.md#try-the-notebook-in-a-minute) survive recovery. In Planner, change the daily limit and rest day, check seven totals, start a scheduled test and download the calendar.
 
 3. In a fresh browser, verify that Google sign-in points to the production callback. Test a complete sign-in with a dedicated test account and confirm that a saved note reopens after a new session.
-4. For a live check, use a test account and create lessons on unfamiliar topics in Learn, Revision and Exam. Verify the saved content and quiz counts (3, 4 and 10). This uses free quota. Confirm that the primary free model is still listed on OpenRouter if every request switches to the pool.
+4. For a live check, use a test account and create lessons on unfamiliar topics in Learn, Revision and Exam. Verify the saved content and quiz counts (3, 4 and 10). This uses free quota. Check the streaming preview, then return to Desk and inspect Generation details. Enter the same topic and reopen the saved lesson without another attempt. Test the optional teaching instruction in Discuss after a missed question. The route history resets with the session. A listed free model can still have unavailable providers.
 5. If free models are unavailable, use a starter lesson or local practice. Check the provider status and key permissions before retrying. Keep price ceilings in place.
 6. If a release must be rolled back, revert its commit on main and redeploy. Version 2.7 reads the same workspace schema as 2.9. For older versions, check compatibility with encrypted rows, inference pricing and logging before rolling back.
 
@@ -93,6 +93,6 @@ Version 2.4 adds an optional `mistakes` map inside each lesson. No schema change
 
 ## Data sent to providers
 
-Sign-in uses Google. Supabase receives the encrypted workspace and record metadata. A model action sends the relevant prompt and optional media to OpenRouter and its selected model provider. Follow-up prompts include lesson context, relevant saved excerpts and up to four prior exchanges. Notes are not included unless the user explicitly pastes them. Local practice runs on the Streamlit server. File bytes are not saved in the database, but excerpts and generated content can be saved with the lesson.
+Sign-in uses Google. Supabase receives the encrypted workspace and record metadata. A model action sends the relevant prompt and optional media to OpenRouter and its selected model provider. Follow-up prompts include lesson context, relevant saved excerpts and up to four prior exchanges. When adaptive tutoring is enabled, the app adds a teaching instruction chosen locally from quiz performance. Notes are not included unless the user explicitly pastes them. Local practice runs on the Streamlit server. File bytes are not saved in the database, but excerpts and generated content can be saved with the lesson.
 
 For memory control the app limits individual inputs to 8 MB, PDFs to 40 pages, extracted text to 12,000 characters per PDF page, text files to 120,000 characters, and images to 16 megapixels. Retrieval selects up to 14,000 characters per lesson. Scans need image input. Do not upload confidential or regulated data.

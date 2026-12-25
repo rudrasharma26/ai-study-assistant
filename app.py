@@ -27,7 +27,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
     menu_items={
         "About": (
-            "### StudyVerse 3.7.3\n\n"
+            "### StudyVerse 3.8.0\n\n"
             "Use **Appearance** to save your reading settings. Notes drafts stay in this session until saved. "
             "Voice input uses browser dictation. Only confirmed text enters the topic field.\n\n"
             "AI explanations and automatic grades can be inaccurate. Check your course materials."
